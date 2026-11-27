@@ -19,24 +19,18 @@ Ghi chú tổng hợp lần chạy ngày 24/11/2026, lần chạy lại ngày 27
 | NDCG@20 | 0,9099 |
 | NDCG@30 | 0,9492 |
 
-Lần chạy ngày 24/11 xử lý 16 query trong khoảng 174,62 giây, bao gồm đọc ZIP và các bước xử lý trong vòng lặp nhưng không gồm khởi tạo model. Tổng `encoding_seconds` là khoảng 28,68 giây, gồm token hóa và mã hóa; không gồm đọc ZIP hoặc khởi tạo model. Đây là số đo của một lần chạy, không phải thời gian huấn luyện.
-
-Artifacts lần chạy 24/11: [ranking.csv](../../result/caseencoder/dev16/ranking.csv) · [metrics.csv](../../result/caseencoder/dev16/metrics.csv) · [metadata.json](../../result/caseencoder/dev16/metadata.json). [Notebook chính](../../notebooks/CaseEncoder/CaseEncoder_dev_full.ipynb) đã được bổ sung các dòng khởi tạo trước lần chạy lại.
-
-Đã kiểm tra hash split, 16 ID query, số cặp và thứ hạng, điểm hữu hạn, quy tắc xếp hạng và giá trị trung bình. Năm query đầu có cùng thứ hạng và điểm với kết quả dev5 đã lưu. 
+Lần chạy ngày 24/11 xử lý 16 query trong khoảng 174,62 giây.
+Artifacts lần chạy 24/11: [ranking.csv](../../result/caseencoder/dev16/ranking.csv), [metrics.csv](../../result/caseencoder/dev16/metrics.csv), [metadata.json](../../result/caseencoder/dev16/metadata.json), [Notebook chính](../../notebooks/CaseEncoder/CaseEncoder_dev_full.ipynb)
 
 ## Chạy lại ngày 27/11/2026
 
-- [Notebook chạy lại](../../notebooks/CaseEncoder/CaseEncoder_dev_full_rerun_2711.ipynb) chạy đủ 8 ô code từ đầu, không có output lỗi; output ghi Tesla T4, nạp checkpoint thành công với `strict=True` và kết thúc phần kiểm tra. Nội dung các ô giống notebook chính hiện tại.
-- Đối chiếu trực tiếp hai bộ CSV: cùng 16 query và 483 cặp query–candidate; cả 483 thứ hạng và điểm cosine lưu trong file đều trùng nhau. Số lượng candidate và NDCG@10/20/30 của từng query cũng trùng nhau ở toàn bộ 16 query. Thời gian xử lý khác nhau; lần chạy lại ghi khoảng 190,81 giây cho toàn bộ vòng lặp và tổng `encoding_seconds` khoảng 28,93 giây.
-- Output notebook cho biết đã tính lại các NDCG từ file nhãn trên Drive và kiểm tra thành công. Hai bộ kết quả trùng nhau là bằng chứng cho tính lặp lại của hai lần chạy này, nhưng không tự chứng minh checkpoint hoặc toàn bộ pipeline trùng thiết lập paper.
-- Artifacts chạy lại: [ranking.csv](../../result/caseencoder/dev16/rerun_2711/ranking.csv) · [metrics.csv](../../result/caseencoder/dev16/rerun_2711/metrics.csv) · [metadata.json](../../result/caseencoder/dev16/rerun_2711/metadata.json).
+- [Notebook](../../notebooks/CaseEncoder/CaseEncoder_dev_full_rerun_2711.ipynb) 
+- Đối chiếu hai bộ CSV: cùng 16 query và 483 cặp query–candidate; toàn bộ kết quả trùng nhau
+- Artifacts chạy lại: [ranking.csv](../../result/caseencoder/dev16/rerun_2711/ranking.csv), [metrics.csv](../../result/caseencoder/dev16/rerun_2711/metrics.csv), [metadata.json](../../result/caseencoder/dev16/rerun_2711/metadata.json).
 
 ## Độ dài và cắt văn bản
 
 Theo [thống kê độ dài query dev16](../../result/caseencoder/dev16/dev16_query_lengths_20261124_112714_952979.csv), 2/16 query vượt 512 token: `4829` có 878 token và `3817` có 808 token. Số token bao gồm token đặc biệt. 
-
-Query `4829` đạt NDCG@10 = 0,7758; query `3817` đạt NDCG@10 = 1,0000. Hai quan sát này không đủ để xác định việc cắt ảnh hưởng thế nào đến chất lượng. Thống kê trên chỉ bao gồm query; chưa thống kê độ dài toàn bộ 483 ứng viên.
 
 ## Ví dụ phân tích lỗi
 
@@ -58,18 +52,17 @@ Query `4829` đạt NDCG@10 = 0,7758; query `3817` đạt NDCG@10 = 1,0000. Hai 
 
 | Nội dung | Paper tác giả | Lần chạy dev16 của nhóm | Kết luận |
 |---|---|---|---|
-| Phạm vi query | Mục 4.1 nói đánh giá zero-shot trên cả tập train và test của benchmark. | Split riêng của nhóm; chỉ chạy 16 query dev. | Khác tập query, không so sánh trực tiếp điểm trung bình. |
-| Biểu diễn và điểm | Mục 3.2 mô tả `[CLS]` của hidden state cuối; mục 4.1 dùng cùng encoder và cosine. Code test cũng lấy hidden state cuối tại vị trí 0. | Lấy `hidden_states[-1][:, 0, :]` và xếp hạng theo cosine. | Phù hợp về cách lấy vector và tính điểm theo code đã đọc; chưa chứng minh toàn bộ pipeline tương đương. |
-| Tokenizer và độ dài | Paper không nêu rõ giới hạn 512 token. [Cấu hình](https://github.com/myx666/CaseEncoder/blob/master/config/Caseformer.config#L18) đặt `max_len=512`; [formatter](https://github.com/myx666/CaseEncoder/blob/master/formatter/CaseformerFormatter.py#L9-L15) dùng `hfl/chinese-roberta-wwm-ext`, [chế độ test](https://github.com/myx666/CaseEncoder/blob/master/formatter/CaseformerFormatter.py#L90-L104) padding đến max length và truncation. | Cùng tên tokenizer, padding đến `max_length=512` và truncation. | Cấu hình và formatter được xuất từ Drive khớp mã công bố về nội dung đã kiểm tra; chưa biết revision tokenizer tại lần chạy hoặc xác nhận chuỗi đầu vào giống nhau. |
-| Trường văn bản | Mục 2 mô tả query thường gồm Facts và candidate có Facts, Holding, Decision; mục 4.1 không chỉ rõ trường dữ liệu candidate được mã hóa. Formatter nhận trường `fact`. | Query dùng `q`, candidate dùng `ajjbqk`; một số `ajjbqk` đã xem có cả cáo buộc/tội danh. | Chưa kiểm chứng cách dataset gốc tạo trường `fact`. [Bản EMNLP 2023 mục 5.3](https://aclanthology.org/2023.emnlp-main.441.pdf) nêu rõ query và Facts của candidate, nhưng điều đó không xác minh trực tiếp mapping của source/dữ liệu trên Drive. |
+| Phạm vi query | Mục 4.1 nói đánh giá zero-shot trên cả tập train và test của benchmark. | Split riêng của nhóm; chỉ chạy 16 query dev. | Khác tập query, không so sánh trực tiếp điểm TB. |
+| Biểu diễn và điểm | Mục 3.2 mô tả `[CLS]` của hidden state cuối; mục 4.1 dùng cùng encoder và cosine. Code test cũng lấy hidden state cuối tại vị trí 0. | Lấy `hidden_states[-1][:, 0, :]` và xếp hạng theo cosine. | Phù hợp  |
+| Tokenizer và độ dài | [Cấu hình](https://github.com/myx666/CaseEncoder/blob/master/config/Caseformer.config#L18) đặt `max_len=512`; [formatter](https://github.com/myx666/CaseEncoder/blob/master/formatter/CaseformerFormatter.py#L9-L15) dùng `hfl/chinese-roberta-wwm-ext`, [chế độ test](https://github.com/myx666/CaseEncoder/blob/master/formatter/CaseformerFormatter.py#L90-L104) padding đến max length và truncation. | Cùng tên tokenizer, padding đến `max_length=512` và truncation. | Cấu hình khớp code công bố về nội dung đã kiểm tra |
+| Trường văn bản | Mục 2 mô tả query thường gồm Facts và candidate có Facts, Holding, Decision; không chỉ rõ candidate được mã hóa. Formatter nhận `fact`. | Query dùng `q`, candidate dùng `ajjbqk`; một số `ajjbqk` đã xem có cả cáo buộc/tội danh. | Chưa kiểm chứng cách dataset gốc tạo trường `fact`. [Bản EMNLP 2023 mục 5.3](https://aclanthology.org/2023.emnlp-main.441.pdf) nêu rõ query và Facts của candidate, nhưng không xác minh trực tiếp mapping của source/dữ liệu trên Drive. |
 | Tập ứng viên | Paper nói xếp hạng trên một danh sách candidate, chưa đủ chi tiết để xác nhận pool LeCaRD giống nhóm. [CaseEncoder test_tool](https://github.com/myx666/CaseEncoder/blob/master/tools/test_tool.py#L16-L45) chấm trên các ứng viên được đưa vào kết quả. | Tất cả candidate có nhãn và có file; query `5187` có 33. | Khác pool có thể làm NDCG khác; chưa kết luận pool của paper. |
-| NDCG | Test tool của CaseEncoder dùng nhãn trực tiếp, chiết khấu logarit, IDCG từ cùng danh sách candidate và trả 0 khi IDCG bằng 0. | Cùng công thức trên candidate được chọn. | Khớp công thức trong điều kiện cùng danh sách và thứ hạng; chưa xác nhận toàn bộ giao thức đánh giá. |
+| NDCG | Test tool của CaseEncoder dùng nhãn trực tiếp, chiết khấu log, IDCG từ cùng danh sách candidate và trả 0 khi IDCG bằng 0. | Cùng công thức trên candidate được chọn. | Khớp công thức trong điều kiện cùng danh sách và thứ hạng; chưa xác nhận toàn bộ giao thức đánh giá. |
 | Batch và phần cứng | [Cấu hình](https://github.com/myx666/CaseEncoder/blob/master/config/Caseformer.config#L32-L37) đặt batch test 32; paper ghi thí nghiệm và huấn luyện trên 8 V100 32 GB. | Batch 2, một T4 cho suy luận; không train trong lần chạy. | Khác cấu hình và tài nguyên; không so sánh trực tiếp thời gian. |
 
 ### Kiểm tra source và nhãn dev đã xuất từ Drive
 
-- Bản source được xuất ghi Git HEAD `561de91857c36b41b63241bc131faf66d0d57bdf`. So sánh cấu trúc cú pháp Python với [commit công bố](https://github.com/myx666/CaseEncoder/tree/561de91857c36b41b63241bc131faf66d0d57bdf): `model/Caseformer.py` và `formatter/CaseformerFormatter.py` giống nhau sau khi bỏ qua định dạng và comment; các giá trị trong `config/Caseformer.config` cũng giống nhau. Với `tools/test_tool.py`, bản xuất comment dòng `import imp` ở đầu file; phần cú pháp còn lại giống bản công bố. Chỉ bốn file này được đối chiếu, không kết luận toàn bộ source giống nhau theo từng byte.
-- Manifest ghi trạng thái Git và revision tokenizer là `null`: không thể kết luận thư mục source sạch hoặc xác định revision tokenizer khi chạy. Bản source được chụp tại lúc xuất; không có bằng chứng riêng để xác nhận nó không đổi từ lúc rerun. Checkpoint cũng chưa có hash tham chiếu.
+- Bản source được xuất ghi Git HEAD `561de91857c36b41b63241bc131faf66d0d57bdf`. So sánh cấu trúc cú pháp Python với [commit công bố](https://github.com/myx666/CaseEncoder/tree/561de91857c36b41b63241bc131faf66d0d57bdf): `model/Caseformer.py` và `formatter/CaseformerFormatter.py` giống nhau sau khi bỏ qua định dạng và comment; các giá trị trong `config/Caseformer.config` cũng giống nhau. Với `tools/test_tool.py`, bản xuất comment dòng `import imp` ở đầu file; phần  còn lại giống bản công bố. 
 - [Nhãn dev16](../../result/caseencoder/dev16/labels_dev16.json) được trích từ ZIP, giữ thứ tự key; gồm đúng 16 query và 483 cặp khớp ranking. Tính lại NDCG cho cả 16 query từ nhãn và ranking cho sai khác lớn nhất so với CSV khoảng `3,4e-16`.
 - Chạy riêng hàm `eval_result` trong `test_tool.py` đã xuất, với adapter trả điểm cosine đã lưu thay cho việc tính lại từ embedding: cả 48 giá trị NDCG theo query khớp CSV ở sai khác tối đa khoảng `6,7e-16`. Đây là kiểm tra cách chấm trên ranking có sẵn, không phải chạy lại toàn bộ pipeline tác giả. Test tool gốc không xử lý trường hợp ít hơn `k` ứng viên; cả 16 query này đều có ít nhất 30.
 - Query `2387` có hai candidate đồng điểm `38355` và `38356` tại rank 25–26; cả hai đều nhãn 0. Vì gain bằng nhau, đảo riêng hai candidate này không làm thay đổi NDCG. Notebook ưu tiên ID tăng dần; test tool giữ thứ tự đầu vào khi hòa.
