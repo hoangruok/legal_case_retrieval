@@ -1,26 +1,26 @@
-# LEAD training on Kaggle: verified smoke run
+# Chạy thử huấn luyện LEAD trên Kaggle
 
-The official LEAD code was tested on a Kaggle Tesla T4 with Python 3.13. This is a reproducibility record for the small training run, not a quality evaluation.
+Tài liệu này ghi lại lần chạy thử code LEAD gốc trên Kaggle với GPU Tesla T4 và Python 3.13. Kết quả bên dưới chỉ xác nhận quy trình chạy được, chưa dùng để đánh giá chất lượng truy hồi.
 
-## Inputs
+## Code và dữ liệu
 
-- Code: `https://github.com/thunlp/LEAD.git`, cloned to `/kaggle/working/LEAD`.
-- Pretrained encoder: `thunlp/Lawformer`, downloaded to `/kaggle/working/Lawformer`.
-- LEAD `_30` train and dev: `JamesChengGao/LEAD`, downloaded into `/kaggle/working/LEAD_data` using `huggingface_hub`. The published files contain 98,060 train and 2,000 dev records.
-- Create `train_smoke_16.json` and `dev_smoke_16.json` by writing the first 16 records of the corresponding JSON files. These are diagnostic subsets only.
+- Clone `https://github.com/thunlp/LEAD.git` vào `/kaggle/working/LEAD`.
+- Tải Lawformer đã tiền huấn luyện từ `thunlp/Lawformer` vào `/kaggle/working/Lawformer`.
+- Tải hai file LEAD `_30` train và dev từ `JamesChengGao/LEAD` bằng `huggingface_hub` vào `/kaggle/working/LEAD_data`. File công bố có 98.060 mẫu train và 2.000 mẫu dev.
+- Lấy 16 mẫu đầu của từng file để tạo `train_smoke_16.json` và `dev_smoke_16.json`. Hai file nhỏ này chỉ dùng để kiểm tra code.
 
-## Kaggle compatibility changes
+## Điều chỉnh để chạy trên Kaggle
 
-Install `jsonlines`, `omegaconf`, and `hydra-core`. Kaggle's Python 3.13 could not build the older `tokenizers` required by Transformers 4.40.2. Transformers 4.57.3 and `huggingface-hub<1.0` installed and imported `LongformerModel` successfully. Run training as a fresh `python` process after installation; restarting the entire Kaggle session can restore its default packages.
+Cài `jsonlines`, `omegaconf` và `hydra-core`. Kaggle dùng Python 3.13 nên không cài được bản `tokenizers` cũ mà Transformers 4.40.2 yêu cầu. Transformers 4.57.3 cùng `huggingface-hub<1.0` đã cài thành công và import được `LongformerModel`. Sau khi cài, chạy script huấn luyện bằng một tiến trình `python` mới; khởi động lại toàn bộ phiên Kaggle có thể đưa các gói về bản mặc định.
 
-Two edits to the cloned official code were needed:
+Cần sửa hai chỗ trong bản LEAD đã clone trên Kaggle:
 
-1. In `dpr/models/hf_models.py`, replace `from transformers import AdamW` with `from torch.optim import AdamW` in the Transformers 4 branch.
-2. In `train_dense_encoder.py`, the single-GPU `else` branch of `_calc_loss` must set `AJAY_per_question = local_AJAY` after `hard_negatives_per_question = local_hard_negatives_idxs`. Without this, training raises `UnboundLocalError` before the first update.
+1. Trong `dpr/models/hf_models.py`, ở nhánh Transformers 4, đổi `from transformers import AdamW` thành `from torch.optim import AdamW`.
+2. Trong `train_dense_encoder.py`, tại nhánh `else` dành cho một GPU của hàm `_calc_loss`, thêm `AJAY_per_question = local_AJAY` ngay sau `hard_negatives_per_question = local_hard_negatives_idxs`. Nếu thiếu dòng này, trainer báo `UnboundLocalError` trước lần cập nhật trọng số đầu tiên.
 
-These edits are applied to the Kaggle clone, not to this repository's data. Keep the source changes when preparing a repeatable full-training job.
+Các sửa đổi trên nằm trong bản LEAD clone ở Kaggle. Khi chuẩn bị lần huấn luyện đầy đủ, cần áp dụng lại chúng nếu dùng một phiên Kaggle mới.
 
-## Verified command
+## Lệnh đã chạy thành công
 
 ```bash
 cd /kaggle/working/LEAD
@@ -37,4 +37,6 @@ CUDA_VISIBLE_DEVICES=0 python train_dense_encoder.py \
   output_dir=/kaggle/working/lead_smoke
 ```
 
-Observed: 1 epoch, 8 updates, checkpoint `/kaggle/working/lead_smoke/dpr_biencoder.0`, average train loss 0.756677, dev NLL loss 0.877054, and 14/16 correct in the diagnostic dev batch evaluation. The 16-record sets and 64-token truncation make these numbers unsuitable for comparing retrieval quality. The original script requests 8 GPUs and Apex FP16; full training on Kaggle T4 needs a separate resource benchmark and configuration.
+Trainer hoàn thành 1 epoch gồm 8 lần cập nhật và lưu checkpoint tại `/kaggle/working/lead_smoke/dpr_biencoder.0`. Loss train trung bình là 0,756677; loss dev là 0,877054; số dự đoán đúng trong phép kiểm tra NLL trên dev là 14/16. Tập 16 mẫu và giới hạn 64 token quá nhỏ để dùng các số này so sánh chất lượng truy hồi.
+
+Script gốc yêu cầu 8 GPU và dùng Apex khi bật FP16. Trước khi huấn luyện trên toàn bộ dữ liệu bằng T4, cần đo thời gian và bộ nhớ với cấu hình phù hợp Kaggle.
