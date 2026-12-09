@@ -3,6 +3,9 @@
 
 # Local LEAD dataset
 /data/LEAD/
+/data/prepared/
+/artifacts/
+/.venv-bm25/
 
 # Local archive
 /.local_archive/
