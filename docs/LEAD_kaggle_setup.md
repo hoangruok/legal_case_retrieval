@@ -39,7 +39,7 @@ CUDA_VISIBLE_DEVICES=0 python train_dense_encoder.py \
 
 Trainer hoàn thành 1 epoch gồm 8 lần cập nhật và lưu checkpoint tại `/kaggle/working/lead_smoke/dpr_biencoder.0`. Loss train trung bình là 0,756677; loss dev là 0,877054; số dự đoán đúng trong phép kiểm tra NLL trên dev là 14/16. Tập 16 mẫu và giới hạn 64 token quá nhỏ để dùng các số này so sánh chất lượng truy hồi.
 
-Script gốc yêu cầu 8 GPU và dùng Apex khi bật FP16. Trước khi huấn luyện trên toàn bộ dữ liệu bằng T4, cần đo thời gian và bộ nhớ với cấu hình phù hợp Kaggle.
+Script gốc yêu cầu 8 GPU và dùng Apex khi bật FP16. Cấu hình huấn luyện toàn bộ dữ liệu đã kiểm tra thành công trên 2 GPU T4 bằng FP32; chi tiết được ghi ở phần dưới.
 
 ## Huấn luyện toàn bộ dữ liệu và đánh giá sơ bộ (2026-12-09)
 
@@ -65,3 +65,28 @@ Script gốc yêu cầu 8 GPU và dùng Apex khi bật FP16. Trước khi huấn
 - Chưa huấn luyện epoch thứ hai.
 - Các thay đổi tương thích dùng trong notebook đánh giá (PyTorch checkpoint loading và import AdamW) chỉ áp dụng trên bản code trong `/kaggle/working`; chưa thay đổi mã nguồn LEAD trong repository.
 - Kết quả được tạo trong phiên Kaggle; checkpoint và ranking cần được giữ lại từ output notebook nếu muốn dùng lại.
+
+### Thiết lập notebook đánh giá mới
+
+Notebook đánh giá chạy trong môi trường mới, độc lập với notebook train. Cần bật GPU và thêm output notebook train làm Input để truy cập checkpoint `dpr_biencoder.0`, thư mục model Lawformer và mã nguồn/dữ liệu query, nhãn LEAD/LeCaRD. Candidate pools gốc không nằm trong các thư mục `encoded/.../candidates1` và `candidates2`: các file dạng `<ridx>_0` ở đó là embeddings đã tạo sẵn. Tải `candidates1.zip` và `candidates2.zip` từ [kho LeCaRD](https://github.com/myx666/LeCaRD/tree/main/data/candidates), rồi giải nén để có thư mục query chứa 100 file JSON mỗi thư mục.
+
+Kaggle cung cấp PyTorch/CUDA; cài các phụ thuộc còn thiếu bằng:
+
+```python
+%pip install -q "transformers<5" hydra-core jsonlines faiss-cpu
+```
+
+Trong lần chạy đã kiểm tra, môi trường có Transformers 4.57.6, Hydra 1.3.8, jsonlines 4.0.0, faiss-cpu 1.16.1 và Tesla T4. Xác nhận `torch.cuda.is_available()` là `True`. FAISS CPU chỉ dựng/tìm kiếm chỉ mục; encoder vẫn chạy trên GPU. Không cài lại PyTorch bằng pip trong Kaggle vì có thể làm lệch bản CUDA.
+
+Input được mount ở chế độ chỉ đọc. Copy các thư mục `dpr` và `conf`, scripts `generate_dense_embeddings.py`, `dense_retriever.py`, cùng `LeCaRD/metrics.py` và file query/label cần dùng sang `/kaggle/working/LEAD` trước khi áp dụng các vá tương thích dưới đây. Không cần copy các thư mục `encoded` lớn.
+
+### Lỗi tương thích và cách xử lý
+
+- **`No module named hydra` / `jsonlines` / `faiss`:** thiếu phụ thuộc trong notebook mới; cài `hydra-core`, `jsonlines` và `faiss-cpu` như lệnh ở trên.
+- **PyTorch 2.6 `Weights only load failed` với `DictConfig`:** với checkpoint do chính mình tạo và tin cậy, trong `dpr/utils/model_utils.py`, truyền `weights_only=False` vào `torch.load` khi nạp checkpoint. Không dùng tùy chọn này với checkpoint không rõ nguồn gốc.
+- **`No module named transformers.modeling_bert` hoặc thiếu `AdamW`:** dùng Transformers 4.x (không dùng 5.x); trong `dpr/models/hf_models.py`, đổi `from transformers import AdamW` thành `from torch.optim import AdamW`.
+- **`CalledProcessError`:** đây là lỗi bao ngoài báo tiến trình con thất bại; đọc traceback phía trên để tìm lỗi gốc. Có thể ghi stdout/stderr của từng query vào file log và chỉ in phần cuối log khi subprocess lỗi để tránh notebook bị ngập log.
+- **Cảnh báo Hydra về `version_base`, `_self_` hoặc working directory:** các cảnh báo migration này không làm job thất bại; phân biệt chúng với traceback thực sự.
+- **Kiểm tra GPU:** log của script phải báo `device=cuda` và `n_gpu` lớn hơn 0. Một số thư viện khác có thể in cảnh báo CUDA riêng; kiểm tra trực tiếp bằng `torch.cuda.is_available()`.
+
+Đánh giá theo cách repo hiện tại khởi chạy riêng hai subprocess cho từng query: tạo candidate embeddings rồi chạy dense retrieval. Vì thế thời gian khởi động model lặp lại và một query có thể mất vài phút. Dùng `--q test` để chạy 20 query phục vụ kiểm tra nhanh; chỉ báo cáo đây là kết quả sơ bộ. Đánh giá đầy đủ cần kết quả cho cả 107 query và chạy metric ở cả chế độ easy, hard.
