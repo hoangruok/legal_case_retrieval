@@ -3,3 +3,10 @@
 
 # Local LEAD dataset
 /data/LEAD/
+
+# Local archive
+/.local_archive/
+
+# Python cache
+__pycache__/
+*.py[cod]
