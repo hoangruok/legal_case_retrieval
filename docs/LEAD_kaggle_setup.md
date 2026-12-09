@@ -40,3 +40,28 @@ CUDA_VISIBLE_DEVICES=0 python train_dense_encoder.py \
 Trainer hoàn thành 1 epoch gồm 8 lần cập nhật và lưu checkpoint tại `/kaggle/working/lead_smoke/dpr_biencoder.0`. Loss train trung bình là 0,756677; loss dev là 0,877054; số dự đoán đúng trong phép kiểm tra NLL trên dev là 14/16. Tập 16 mẫu và giới hạn 64 token quá nhỏ để dùng các số này so sánh chất lượng truy hồi.
 
 Script gốc yêu cầu 8 GPU và dùng Apex khi bật FP16. Trước khi huấn luyện trên toàn bộ dữ liệu bằng T4, cần đo thời gian và bộ nhớ với cấu hình phù hợp Kaggle.
+
+## Huấn luyện toàn bộ dữ liệu và đánh giá sơ bộ (2026-12-09)
+
+### Huấn luyện
+
+- Huấn luyện một epoch trên toàn bộ tập LEAD `_30`: 98.060 mẫu train và 2.000 mẫu dev.
+- Cấu hình chạy được trên Kaggle: 2 GPU Tesla T4, batch size 4 mỗi GPU (global batch 8), sequence length 512, FP32.
+- Thời gian epoch: 6 giờ 4 phút 14 giây.
+- Checkpoint sau epoch đầu: `dpr_biencoder.0`, được lưu làm output notebook Kaggle.
+- Validation log: NLL loss `0.006570`; correct prediction ratio `1997/2000` (`99.85%`). Đây là NLL validation với ứng viên trong batch, không phải retrieval accuracy trên LeCaRD.
+
+### Đánh giá sơ bộ trên LeCaRD
+
+- Đã tải candidate pools gốc của LeCaRD: 107 query folders, mỗi folder có 100 candidate JSON.
+- Dùng checkpoint `dpr_biencoder.0` để xếp hạng candidate; đã chạy metric trên 20 query theo lựa chọn `--q test` của `LeCaRD/metrics.py` (mỗi query thứ 5 trong 100 query đầu).
+- Kết quả easy: P@5 `0.530`, P@10 `0.490`, MAP `0.623794`, NDCG@10 `0.874484`, NDCG@20 `0.909254`, NDCG@30 `0.946909`.
+- Kết quả hard: P@5 `0.490`, P@10 `0.460`, MAP `0.585112`, NDCG@10 `0.816862`, NDCG@20 `0.841184`, NDCG@30 `0.873037`.
+- Đây là kết quả sơ bộ trên 20 query, không đại diện cho điểm benchmark đầy đủ. Easy bỏ qua 70 candidate chưa gán nhãn; hard tính chúng là không liên quan.
+
+### Trạng thái và giới hạn
+
+- Chưa đánh giá đủ cả 107 query.
+- Chưa huấn luyện epoch thứ hai.
+- Các thay đổi tương thích dùng trong notebook đánh giá (PyTorch checkpoint loading và import AdamW) chỉ áp dụng trên bản code trong `/kaggle/working`; chưa thay đổi mã nguồn LEAD trong repository.
+- Kết quả được tạo trong phiên Kaggle; checkpoint và ranking cần được giữ lại từ output notebook nếu muốn dùng lại.
