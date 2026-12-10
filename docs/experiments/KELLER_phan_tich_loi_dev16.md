@@ -1,6 +1,6 @@
 # Phân tích lỗi KELLER trên dev16
 
-Dùng score checkpoint bước 80, easy, 483 cặp có nhãn. Nhãn 3 được tính là liên quan khi tính AP và P@5; NDCG dùng cả giá trị nhãn 0–3. Điểm dưới đây là kết quả chấm sơ bộ, đang chờ Kiên đối chiếu.
+Dùng score checkpoint bước 80, easy, 483 cặp có nhãn. Nhãn 3 được tính là liên quan khi tính AP và P@5; NDCG dùng cả giá trị nhãn 0–3. Kiên đã đối chiếu và xác nhận điểm từng query.
 
 Xem hai query có NDCG@10 thấp nhất. Đã đối chiếu bốn candidate với file gốc, đọc bản tiếng Trung và diễn giải lại; cần kiểm tra thêm bản dịch và ý kiến chuyên môn trước khi kết luận pháp lý.
 
@@ -26,6 +26,6 @@ Xem hai query có NDCG@10 thấp nhất. Đã đối chiếu bốn candidate v�
 
 - [Score dev16](../../results/KELLER/dev16_scores_step80.csv), [metadata](../../results/KELLER/metadata_step80.json), [metric từng query](../../results/KELLER/dev16_metrics_step80.csv).
 - Query gốc: `query_total.json` của repo tác giả; SHA-256 `09d6902077b54bc9102614be698c9e2ee490b152bc2190fca0f473a94436aa97`.
-- Cache query, cache candidate và file nhãn dùng để đọc khớp SHA-256 trong metadata lần xuất score. Chưa kiểm tra nội dung token thực tế sau cắt 512 token hay nguồn văn bản dùng tạo cache.
+- Cache query, cache candidate và file nhãn dùng để đọc khớp SHA-256 trong metadata lần xuất score. Chưa kiểm tra token sau cắt của bốn candidate trong note này hay nguồn văn bản tạo cache. Candidate `29664` đã được kiểm tra riêng trong note train.
 - File gốc đã đối chiếu theo cặp query/candidate: `4/7834.json`, `4/20894.json`, `4873/34839.json`, `4873/21140.json`. SHA-256 lần lượt: `6454546519bcf2f8fd10714f55e7e0326b8c15757c635fb6c1d22f6e8887c75f`, `bf1f3a45b79666b523cc0e026d2df045152c2945278c36badbc315a17360976f`, `cb9b31df57b6f49d51a8ce62299e16813a54e4483b2eb8dd8dfdf271a4eef7ac`, `8650dac0ea0d716d0d63ada5d639c7e0cb0db809a9dbbce2420d740b13968f0f`.
 - Các điểm giống nhau và điểm bất nhất ở trên là quan sát để phân tích tiếp, không chứng minh quan hệ nhân quả. Kết quả chỉ thuộc dev16; chưa đánh giá test27.

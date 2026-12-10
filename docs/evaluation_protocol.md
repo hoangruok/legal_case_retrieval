@@ -1,6 +1,6 @@
 # Giao thức đánh giá
 
-Áp dụng cho BM25 tự triển khai, KELLER và LEAD trên LeCaRD. Báo cáo CaseEncoder trong `result/evaluation/` ghi lại các lần chấm theo dữ liệu tại commit `1e66e24`.
+Áp dụng cho BM25 tự triển khai, KELLER và LEAD trên LeCaRD.
 
 ## Split
 
@@ -36,7 +36,7 @@ Bước chuẩn bị dữ liệu phải kiểm tra file tồn tại và báo cá
 
 Metadata của mỗi phương pháp phải ghi tokenizer, tiền xử lý, giới hạn token, cách chia đoạn, checkpoint và môi trường chạy. `q`/`ajjbqk` là lựa chọn đầu vào của nhóm; mapping sang trường dữ liệu đã xử lý của tác giả chưa được xác nhận.
 
-KELLER được phép phân rã thành sub-facts, LEAD được phép tokenize/chia đoạn riêng, nhưng đầu vào gốc của bảng chung vẫn là `q`/`ajjbqk`. Cần xác nhận nguồn của các file cache đã xử lý; cache từ `qw`, `q_short` hoặc trường bổ sung phải được chuẩn hóa hoặc báo thành thí nghiệm khác. Không dùng nhãn liên quan test để sinh đầu vào.
+BM25 dùng `q`/`ajjbqk`; LEAD cần xác nhận các trường đầu vào. Tokenizer và cách chia đoạn có thể khác nhau. KELLER dùng cache sub-facts của tác giả và chưa xác nhận được trường gốc đã dùng tạo cache. Một mẫu dev có thông tin mức án trong đầu vào KELLER; cần ghi rõ khi so sánh và không khẳng định ba phương pháp dùng cùng lượng thông tin đầu vào. Không dùng nhãn liên quan test để sinh đầu vào.
 
 ## Ranking
 
@@ -86,8 +86,8 @@ Kiểm tra trùng giữa dữ liệu train KELLER/LEAD và query LeCaRD; ghi ri�
 Yêu cầu Python 3.10+, chỉ dùng thư viện chuẩn. Chạy từ thư mục gốc:
 
 ```powershell
-python scripts/evaluate.py --run-dir result/bm25/train64/dev16/easy --manifest splits/lecard_candidate_pools.json
-python scripts/evaluate.py --run-dir result/bm25/train64/test27/easy --subset test --manifest splits/lecard_candidate_pools.json
+python scripts/evaluate.py --run-dir results/bm25/train64/dev16/easy --manifest splits/lecard_candidate_pools.json
+python scripts/evaluate.py --run-dir results/bm25/train64/test27/easy --subset test --manifest splits/lecard_candidate_pools.json
 python -B -m unittest discover -s tests -v
 ```
 
