@@ -2,18 +2,28 @@
 
 - [Paper KELLER](https://aclanthology.org/2024.emnlp-main.73.pdf) | [Repo tác giả](https://github.com/ChenlongDeng/KELLER)
 - Commit source: `a7cc63c022ba322ef113014e9d54f6f0c60d7654`
-- Đã train 10 epoch, chọn checkpoint bước 80 theo MAP validation LeCaRDv2. Đã xuất score dev16, cần gửi Kiên đối chiếu.
+- Đã train 10 epoch, chọn checkpoint bước 80 theo MAP validation LeCaRDv2. Đã gửi score dev16 cho Kiên, đang chờ phản hồi.
 
 ## Dữ liệu
 
 - Train KELLER trên LeCaRDv2, dùng sub-fact có sẵn của tác giả. Encoder ban đầu là SAILER đã tiền huấn luyện; nhóm không tự chạy Qwen để tạo sub-fact.
+- Split LeCaRD của nhóm gồm 64 train, 16 dev và 27 test. Lượt KELLER này không train trên 64 query LeCaRD; dev16 dùng kiểm tra, test27 để đánh giá cuối sau khi nhóm khóa cấu hình.
+- LEAD đã train trên `xs_100060_30` theo thông tin Huy gửi. Kiên xác nhận Train64 LeCaRD chưa dùng làm tập train riêng trong các lượt hiện tại.
+- BM25 không train có giám sát. Kiên tính thống kê từ kho ứng viên của cả 107 query, gồm văn bản ứng viên thuộc Train64 và Test27; chọn tham số bằng nhãn dev16. Đây là giả định biết trước kho ứng viên test.
+- Hai model học từ dữ liệu khác nhau; bảng chung dùng cùng query, candidate, nhãn và cách chấm, không phải cùng dữ liệu train. Paper [KELLER](https://aclanthology.org/2024.emnlp-main.73.pdf) mục 4.1 cũng train trên LeCaRDv2 và đánh giá trên LeCaRD; paper [LEAD](https://aclanthology.org/2024.emnlp-main.402.pdf) mục 4.1 train trên LEAD và đánh giá trên LeCaRD.
+- File đề xuất và phân công nhóm nêu so sánh chung trên LeCaRD. Đề môn học còn ghi cùng split train/dev/test; cách hiện tại không dùng chung Train64, cần trình bày rõ điểm này khi tổng hợp báo cáo.
 - Trong 640 query train LeCaRDv2, có 638 query dùng được và 8.552 cặp positive sau lọc. Một query thiếu sub-fact, một query không có positive được chọn.
-- Chia theo query, seed 42: 574 query train với 7.682 cặp; giữ 64 query làm validation. Hai tập query không trùng. Có 60 document ID positive chung giữa hai tập, chưa thể xem đó là rò rỉ chỉ dựa vào ID.
+- Chia LeCaRDv2 theo query, seed 42: 574 query train với 7.682 cặp; giữ 64 query làm validation. Đây là 64 query LeCaRDv2, khác Train64 LeCaRD của nhóm. Hai tập query không trùng. Có 60 document ID positive chung giữa hai tập, chưa thể xem đó là rò rỉ chỉ dựa vào ID.
 - Dev LeCaRD của nhóm có 16 query và 483 cặp có nhãn; đã kiểm tra đủ sub-fact hợp lệ. Query 5187 có 33 candidate có nhãn, các query còn lại có 30.
-- Query test 2403: có sub-fact và đủ 30 candidate có nhãn trong cache. Đây mới là kiểm tra dữ liệu, chưa chấm test. Loader gốc loại query này, chưa rõ lý do.
-- Loader khi chưa dùng decomposition đọc query từ `q`, candidate từ `ajjbqk`; chưa xác nhận được tác giả dùng trường nào để tạo cache sub-fact.
+- Query test 2403: có sub-fact và đủ 30 file candidate có nhãn. Đây mới là kiểm tra dữ liệu KELLER, chưa chấm test. Loader gốc loại query này, chưa tìm được lý do; notebook nhóm giữ lại theo split chung.
+- Đối chiếu theo ID với dữ liệu LeCaRD đã tải: đủ file gốc cho 483 cặp dev và 812 cặp test có nhãn; cache test27 cũng có sub-fact hợp lệ. Chỉ kiểm tra ID và file, chưa dùng điểm hoặc giá trị nhãn test. Cần Kiên kiểm tra lại với pool chung khi nhận score.
+- Loader khi chưa dùng decomposition đọc query từ `q`, candidate từ `ajjbqk`. Khi bật decomposition, code đọc cache sub-fact có sẵn; chưa tìm thấy code công bố trường đã đưa vào LLM khi tạo cache.
+- Đối chiếu dev: candidate `29664` của query `-3859` có sub-fact ghi mức án 5 năm. Cụm này có trong `pjjg` và `qw`, không có trong `ajjbqk` của file gốc. Kiểm tra bằng tokenizer SAILER revision `7b6bd0c`: sub-fact có 477 token và cụm mức án còn đủ sau cắt 512 token. Chưa xác định được nguồn tạo cache hay ảnh hưởng của cụm này đến score. Sub-fact còn ghi phạt 50.000 tệ, trong khi `pjjg` ghi 30.000 tệ.
+- Paper mục 3.2 và phụ lục B mô tả LLM trích tội danh, điều luật từ cáo buộc hoặc bản án rồi tóm tắt tình tiết, nhưng không chỉ rõ tên trường JSON dùng tạo cache LeCaRD. Cần ghi riêng giới hạn này khi so sánh với BM25/LEAD dùng văn bản gốc.
 
 Kiểm tra trùng: 640 query train LeCaRDv2 không trùng văn bản hoàn toàn với 16 query dev, 27 query test, 1.603 cặp candidate dev và 2.702 cặp candidate test LeCaRD sau chuẩn hóa NFKC và bỏ khoảng trắng. Chưa kiểm tra candidate gốc của LeCaRDv2 train, văn bản gần trùng, nhãn cặp và dữ liệu train SAILER. Chưa thể kết luận không có rò rỉ.
+
+Đã so thêm cache: 7.383 document positive LeCaRDv2 dùng trong train với candidate có nhãn của dev16 và test27. Sau NFKC và bỏ khoảng trắng, không có sub-fact hợp lệ dài từ 60 ký tự trùng nguyên văn; số cặp trùng ở dev/test đều là 0. Đây là so sub-fact, không thay cho so văn bản gốc hay tìm gần trùng.
 
 ## Cấu hình train
 
@@ -43,6 +53,7 @@ Run Kaggle: `20261210_033855_776062`.
 
 - Hoàn thành 800 bước, 10 epoch; thời gian train khoảng 2 giờ 30 phút, peak 13.750,5 MiB/GPU.
 - Optimizer bỏ qua 4 bước `1, 2, 3, 9` khi FP16 hạ loss scale. Từ bước 10 đến 800 không có bước bị bỏ qua theo log.
+- Đã kiểm tra lại manifest và log bước 800: 10 epoch, 800 bước, batch 48/GPU trên 2 T4, 7.682 cặp train và 4 bước bỏ qua.
 - Log liệt kê đủ checkpoint từ bước 80 đến 800, cách nhau 80 bước.
 - [Validation 10 checkpoint](../../results/KELLER/validation_lecardv2_10epoch.csv): chấm 64 query LeCaRDv2, MAP coi nhãn >= 2 là liên quan; NDCG@10 dùng nhãn gốc.
 - Chọn theo MAP: bước 80 đạt **MAP 0,94848**, NDCG@10 **0,90523**. Model SHA-256: `66a4864cc29e66cd98d02299d3d41488faf80b8bf32ccbf040f300c087e3de94`.
@@ -65,10 +76,11 @@ Các điểm trên là validation LeCaRDv2, không phải điểm dev16 hay test
 
 ## Việc tiếp theo
 
-1. Gửi score dev16 bước 80 và metadata cho Kiên đối chiếu, chấm lại bằng evaluator chung.
-2. Khóa checkpoint và cấu hình trước khi chấm test27. Dùng evaluator chung để so BM25, LEAD và KELLER.
+1. Chờ Kiên đối chiếu score dev16 bước 80 và metadata.
+2. Khóa checkpoint và cấu hình trước khi xuất score test27, rồi dùng evaluator chung để so BM25, LEAD và KELLER. Notebook KELLER đang chuẩn bị ở máy cá nhân, chưa chạy trên Kaggle.
 3. Bảng chính dùng candidate có nhãn; NDCG dùng nhãn gốc, MAP và P@5/P@10 coi nhãn 3 là liên quan. Nếu làm bảng hard, ghi rõ candidate chưa có nhãn được quy ước là 0.
-4. Ghi rõ KELLER train trên LeCaRDv2, LEAD train trên `xs_100060_30`. Chưa xác nhận cô chấp nhận việc khác dữ liệu train trong bảng so sánh; cần trao đổi với nhóm/cô.
-5. Đối chiếu paper và phân tích lỗi sau khi có ranking. Kiểm tra thêm nguồn cache sub-fact và khả năng trùng dữ liệu nếu còn thời gian.
+4. Giữ split; ghi rõ dữ liệu train riêng và kho ứng viên dùng tính thống kê BM25. Thống nhất lại cách trình bày với nhóm.
+5. Đối chiếu paper và tiếp tục [phân tích lỗi dev16](KELLER_phan_tich_loi_dev16.md). Báo nhóm ví dụ cache có thông tin mức án; nguồn cache và ảnh hưởng đến score chưa xác nhận đầy đủ.
+6. Huy đã chấm thử LEAD trên 20 query; cần đối chiếu danh sách query với test27 và xác nhận lần đó có dùng để chọn cấu hình không.
 
 Các notebook thử cũ được lưu tại `.local_archive` trên máy; kết quả chính đã ghi ở trên.
