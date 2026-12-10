@@ -9,7 +9,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_RUN = ROOT / "result/bm25/dev16/easy"
+DEFAULT_RUN = ROOT / "results/bm25/train64/dev16/easy"
 DEFAULT_LABELS = ROOT / "data/LeCaRD/label/label_top30_dict.json"
 CUTOFFS = (10, 20, 30)
 NDCG_KEYS = tuple(f"ndcg@{k}" for k in CUTOFFS)
