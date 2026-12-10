@@ -1,0 +1,35 @@
+{
+  "train_v2_document_ids": 7383,
+  "train_v2_documents_checked": 7383,
+  "train_v2_documents_missing_or_without_fact": 0,
+  "lecard_queries_checked": {
+    "dev": 16,
+    "test": 27
+  },
+  "lecard_candidate_pairs_checked": {
+    "dev": 1603,
+    "test": 2702
+  },
+  "exact_matches": {
+    "dev": {
+      "query": 0,
+      "candidate": 0
+    },
+    "test": {
+      "query": 0,
+      "candidate": 0
+    }
+  },
+  "normalization": "NFKC; bỏ khoảng trắng; so nguyên văn",
+  "scope": "LeCaRDv2 train positive fact với LeCaRD query q và candidate ajjbqk; không đọc nhãn LeCaRD",
+  "manifest_sha256": "bbfdb9e0aa1f9b6e706316b93fd97f357ee10e418af131460c1961a6c41a93ce",
+  "manifest_lf_sha256": "814088bffb716f05166077a6ccd9115994d3b8bb132a9ae672e71eff1595e189",
+  "manifest_matches_step80_metadata": true,
+  "split_sha256": "4fc92240fb23945a21bf89fca4b44185045bf22f331b4b791efb21ac4eada2b4",
+  "split_lf_sha256": "785f8ef81f0097667aa7bb127d6578c958a34738d1c394842b565644d84344d7",
+  "v2_candidates_sha256": "6b80d09fc09b4af688ea36697252cf1bb1af0b3281422f5ae78a0899dfb010b6",
+  "notes": [
+    "Không kiểm tra gần trùng hoặc dữ liệu pretrain SAILER.",
+    "Các trường văn bản có thể được tách khác nhau; không trùng nguyên văn không chứng minh là khác vụ án."
+  ]
+}
