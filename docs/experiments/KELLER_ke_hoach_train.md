@@ -15,8 +15,8 @@
 - Trong 640 query train LeCaRDv2, có 638 query dùng được và 8.552 cặp positive sau lọc. Một query thiếu sub-fact, một query không có positive được chọn.
 - Chia LeCaRDv2 theo query, seed 42: 574 query train với 7.682 cặp; giữ 64 query làm validation. Đây là 64 query LeCaRDv2, khác Train64 LeCaRD của nhóm. Hai tập query không trùng. Có 60 document ID positive chung giữa hai tập, chưa thể xem đó là rò rỉ chỉ dựa vào ID.
 - Dev LeCaRD của nhóm có 16 query và 483 cặp có nhãn; đã kiểm tra đủ sub-fact hợp lệ. Query 5187 có 33 candidate có nhãn, các query còn lại có 30.
-- Query test 2403: có sub-fact và đủ 30 file candidate có nhãn. Đây mới là kiểm tra dữ liệu KELLER, chưa chấm test. Loader gốc loại query này, chưa tìm được lý do; notebook nhóm giữ lại theo split chung.
-- Đối chiếu theo ID với dữ liệu LeCaRD đã tải: đủ file gốc cho 483 cặp dev và 812 cặp test có nhãn; cache test27 cũng có sub-fact hợp lệ. Đã so 812 ID test với pool easy chung, không thiếu hoặc thừa. Chỉ kiểm tra ID và file, chưa tính score hay dùng giá trị nhãn test; Kiên sẽ đối chiếu lại file score sau khi chạy.
+- Query test `2403` có sub-fact và đủ 30 file candidate có nhãn. Loader gốc loại query này, chưa tìm được lý do; lượt Test27 và lượt 107 query của nhóm đều giữ lại.
+- Đã đối chiếu ID với dữ liệu LeCaRD: đủ file gốc cho 483 cặp dev và 812 cặp test có nhãn; cache test27 có sub-fact hợp lệ. Kiên đã đối chiếu score Test27 với pool chung và chấm bằng evaluator chung.
 - Loader khi chưa dùng decomposition đọc query từ `q`, candidate từ `ajjbqk`. Khi bật decomposition, code đọc cache sub-fact có sẵn; chưa tìm thấy code công bố trường đã đưa vào LLM khi tạo cache.
 - Đối chiếu dev: candidate `29664` của query `-3859` có sub-fact ghi mức án 5 năm. Cụm này có trong `pjjg` và `qw`, không có trong `ajjbqk` của file gốc. Kiểm tra bằng tokenizer SAILER revision `7b6bd0c`: sub-fact có 477 token và cụm mức án còn đủ sau cắt 512 token. Chưa xác định được nguồn tạo cache hay ảnh hưởng của cụm này đến score. Sub-fact còn ghi phạt 50.000 tệ, trong khi `pjjg` ghi 30.000 tệ.
 - Paper mục 3.2 và phụ lục B mô tả LLM trích tội danh, điều luật từ cáo buộc hoặc bản án rồi tóm tắt tình tiết, nhưng không chỉ rõ tên trường JSON dùng tạo cache LeCaRD. Cần ghi riêng giới hạn này khi so sánh với BM25/LEAD dùng văn bản gốc.
@@ -45,7 +45,7 @@ Khác với tác giả:
 
 - So loss một GPU và hai GPU: batch 4 cặp, FP32, tắt dropout. Loss đều là `0,59748137`; 197 tensor gradient đạt ngưỡng so sánh, sai lệch lớn nhất `5,25e-6`. Mới kiểm tra một batch, chưa chứng minh hai cách train giống hệt nhau.
 - Thử resume: lưu bước 8, chạy tiếp đến bước 16. Optimizer và scheduler tăng từ 3 lên 11 lần cập nhật; 197 tensor thay đổi. Đã nạp checkpoint để chấm thử một query validation. Chưa kiểm tra resume qua Kaggle Dataset hoặc so với chạy liên tục.
-- Batch 32/GPU chạy được 40 bước, peak 9.701,7 MiB/GPU. Batch 64/GPU hết bộ nhớ. Batch 48/GPU chạy được 40 bước, peak 13.750,5 MiB/GPU; vẫn cần theo dõi khi train dài.
+- Batch 32/GPU chạy được 40 bước, peak 9.701,7 MiB/GPU. Batch 64/GPU hết bộ nhớ. Batch 48/GPU chạy được 40 bước, peak 13.750,5 MiB/GPU; sau đó đã dùng cấu hình này cho lượt train 10 epoch.
 
 ## Kết quả 10 epoch
 
@@ -97,10 +97,10 @@ Các điểm trên là validation LeCaRDv2, không phải điểm dev16 hay test
 ## Việc tiếp theo
 
 1. Tổng hợp kết quả BM25, LEAD và KELLER theo evaluator chung khi đủ dữ liệu.
-2. Đối chiếu thiết lập của KELLER với paper; Test27 của nhóm khác tập query và cách tính NDCG của tác giả.
+2. Tổng hợp kết quả 107 query và đối chiếu thiết lập train với paper; phân biệt metric tác giả với metric nhóm trên Test27.
 3. Bảng chính dùng candidate có nhãn; NDCG dùng nhãn gốc, MAP và P@5/P@10 coi nhãn 3 là liên quan. Nếu làm bảng hard, ghi rõ candidate chưa có nhãn được quy ước là 0.
 4. Giữ split; ghi rõ dữ liệu train riêng và kho ứng viên dùng tính thống kê BM25. Thống nhất lại cách trình bày với nhóm.
-5. Đối chiếu paper và tiếp tục [phân tích lỗi dev16](KELLER_phan_tich_loi_dev16.md). Báo nhóm ví dụ cache có thông tin mức án; nguồn cache và ảnh hưởng đến score chưa xác nhận đầy đủ.
+5. Hoàn thiện [phân tích lỗi dev16](KELLER_phan_tich_loi_dev16.md). Kiên đã được báo về ví dụ cache có mức án; nguồn cache và ảnh hưởng đến score chưa xác nhận đầy đủ.
 6. Huy xác nhận đã chấm thử LEAD trên 20 query, trong đó có 6 query thuộc test27. Huy không dùng điểm để chọn checkpoint cuối hay chỉnh hyperparameter, nhưng điểm đã xem có thể ảnh hưởng quyết định train thêm. Ghi rõ khi tổng hợp kết quả nhóm; xem [note LEAD](../LEAD_kaggle_setup.md).
 
 Các notebook thử cũ được lưu tại `.local_archive` trên máy; kết quả chính đã ghi ở trên.

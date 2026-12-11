@@ -61,7 +61,7 @@ Báo cáo NDCG@10, @20, @30 với gain bằng nhãn trực tiếp. Tính từng 
 
 P@5, P@10 và AP dùng nhãn 3 là liên quan. Precision có mẫu số cố định 5 hoặc 10. AP dùng toàn bộ ranking, chia tổng precision tại các hạng liên quan cho số candidate nhãn 3. MAP là trung bình AP; query không có nhãn 3 nhận AP = 0 và vẫn thuộc mẫu số. Báo danh sách query không có nhãn 3. Chọn NDCG@10 trên easy dev làm chỉ số chính khi chọn cấu hình chung.
 
-Nhánh NDCG của [LeCaRD `metrics.py`](https://github.com/myx666/LeCaRD/blob/main/metrics.py#L114-L130) chỉ gán gain cho 30 khóa nhãn đầu, trong khi IDCG dùng toàn bộ nhãn. Với ranking CaseEncoder của `5187`, cách đó cho @10 `0,2464`, còn giao thức nhóm cho `0,9234`.
+Nhánh NDCG của [LeCaRD `metrics.py`](https://github.com/myx666/LeCaRD/blob/main/metrics.py#L114-L130) chỉ gán gain cho 30 khóa nhãn đầu, trong khi IDCG dùng toàn bộ nhãn. Query `5187` có 33 candidate có nhãn, nên cách này có thể cho kết quả khác giao thức nhóm.
 
 [KELLER `Metrics.py`](https://github.com/ChenlongDeng/KELLER/blob/main/tools/Metrics.py) dùng gain `2**(label-1)` khi label >= 1, tức `[0,1,2,4]`, và cho phép nhãn 2 là liên quan nếu query không có nhãn 3. Bảng chung dùng gain `[0,1,2,3]`, không đổi ngưỡng MAP/precision theo query. Vì vậy, luôn chấm lại ranking bằng evaluator chung thay vì ghép các metric từ repo tác giả.
 

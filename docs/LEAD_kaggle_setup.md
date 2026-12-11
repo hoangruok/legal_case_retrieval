@@ -61,10 +61,9 @@ Script gốc yêu cầu 8 GPU và dùng Apex khi bật FP16. Cấu hình huấn 
 - Huy xác nhận 20 query gồm 11 train, 3 dev và 6 test theo split nhóm. Sáu query test là `3746`, `6909`, `3862`, `6700`, `6046`, `3`; kết quả tổng hợp của lượt này đã được xem.
 - Theo Huy, lượt chạy dùng để kiểm tra pipeline và lấy điểm sơ bộ, không dùng để chọn checkpoint cuối hoặc chỉnh hyperparameter; không thể khẳng định điểm này hoàn toàn không ảnh hưởng quyết định train thêm. Cần ghi rõ khi báo cáo kết quả test.
 
-### Trạng thái và giới hạn
+### Trạng thái và giới hạn của lượt ngày 09/12
 
-- Chưa đánh giá đủ cả 107 query.
-- Chưa huấn luyện epoch thứ hai.
+- Lúc ghi nhận, chưa đánh giá đủ cả 107 query và chưa huấn luyện epoch thứ hai; cần Huy xác nhận nếu có lượt mới.
 - Các thay đổi tương thích dùng trong notebook đánh giá (PyTorch checkpoint loading và import AdamW) chỉ áp dụng trên bản code trong `/kaggle/working`; chưa thay đổi mã nguồn LEAD trong repository.
 - Kết quả được tạo trong phiên Kaggle; checkpoint và ranking cần được giữ lại từ output notebook nếu muốn dùng lại.
 
