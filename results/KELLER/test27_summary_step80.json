@@ -1,0 +1,18 @@
+{
+  "query_count": 27,
+  "ranking_rows": 812,
+  "queries_without_label3": [],
+  "mean_metrics": {
+    "ndcg@10": 0.8771553900129443,
+    "ndcg@20": 0.9160610701075489,
+    "ndcg@30": 0.9495395120700896,
+    "p@5": 0.48888888888888893,
+    "p@10": 0.4666666666666667,
+    "map": 0.6163606374775183
+  },
+  "evaluation_mode": "easy",
+  "scores_sha256": "b0bf78c1156220365bde11843760a39e56d5d1b2f4a62847054a00d0c211f65d",
+  "labels_sha256": "149a4ea67d47640a97c2ec282b7e216d75292365b5e44fc6ab8459c5c35c9b0c",
+  "evaluator_sha256": "df7446035fb744fa5c7fae52dcafb1d701290aff6af49e316996d4c7808d0a88",
+  "note": "Locally computed; averages match Kien reported values to 4 decimals."
+}
