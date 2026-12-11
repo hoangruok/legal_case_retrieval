@@ -1,0 +1,53 @@
+{
+  "author_commit": "a7cc63c022ba322ef113014e9d54f6f0c60d7654",
+  "checkpoint_step": 80,
+  "checkpoint_model_sha256": "66a4864cc29e66cd98d02299d3d41488faf80b8bf32ccbf040f300c087e3de94",
+  "run_manifest_sha256": "814088bffb716f05166077a6ccd9115994d3b8bb132a9ae672e71eff1595e189",
+  "model_revision": "7b6bd0c2f3eca94c7bf89c79469ec523080dc040",
+  "torch_version": "2.11.0+cu130",
+  "transformers_version": "4.50.3",
+  "gpu": "Tesla T4",
+  "query_count": 27,
+  "pair_count": 812,
+  "test_ids": [
+    "3814",
+    "2186",
+    "2361",
+    "28",
+    "25",
+    "3862",
+    "2430",
+    "4023",
+    "21",
+    "2403",
+    "3",
+    "16",
+    "3746",
+    "27",
+    "5223",
+    "330",
+    "1355",
+    "4852",
+    "6700",
+    "2143",
+    "3342",
+    "1405",
+    "2132",
+    "1972",
+    "6909",
+    "2331",
+    "6046"
+  ],
+  "data_sha256": {
+    "queries": "d9647386b6f3501132558ac5bf225ed413ce945bde4fa6999cd73e23d02a0bde",
+    "documents": "51f340664c5e3ae90b86703ca3743749877ccb8300950a796076ac9ad8870639",
+    "labels": "149a4ea67d47640a97c2ec282b7e216d75292365b5e44fc6ab8459c5c35c9b0c"
+  },
+  "split_sha256": "785f8ef81f0097667aa7bb127d6578c958a34738d1c394842b565644d84344d7",
+  "scores_sha256": "b0bf78c1156220365bde11843760a39e56d5d1b2f4a62847054a00d0c211f65d",
+  "seconds": 211.73,
+  "notes": [
+    "Chỉ lấy ID candidate từ file nhãn; không dùng giá trị nhãn hay tính metric.",
+    "Chưa kiểm tra file candidate gốc; cần đối chiếu pool chung trước khi chấm."
+  ]
+}

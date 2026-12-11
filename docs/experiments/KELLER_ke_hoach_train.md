@@ -16,7 +16,7 @@
 - Chia LeCaRDv2 theo query, seed 42: 574 query train với 7.682 cặp; giữ 64 query làm validation. Đây là 64 query LeCaRDv2, khác Train64 LeCaRD của nhóm. Hai tập query không trùng. Có 60 document ID positive chung giữa hai tập, chưa thể xem đó là rò rỉ chỉ dựa vào ID.
 - Dev LeCaRD của nhóm có 16 query và 483 cặp có nhãn; đã kiểm tra đủ sub-fact hợp lệ. Query 5187 có 33 candidate có nhãn, các query còn lại có 30.
 - Query test 2403: có sub-fact và đủ 30 file candidate có nhãn. Đây mới là kiểm tra dữ liệu KELLER, chưa chấm test. Loader gốc loại query này, chưa tìm được lý do; notebook nhóm giữ lại theo split chung.
-- Đối chiếu theo ID với dữ liệu LeCaRD đã tải: đủ file gốc cho 483 cặp dev và 812 cặp test có nhãn; cache test27 cũng có sub-fact hợp lệ. Chỉ kiểm tra ID và file, chưa dùng điểm hoặc giá trị nhãn test. Cần Kiên kiểm tra lại với pool chung khi nhận score.
+- Đối chiếu theo ID với dữ liệu LeCaRD đã tải: đủ file gốc cho 483 cặp dev và 812 cặp test có nhãn; cache test27 cũng có sub-fact hợp lệ. Đã so 812 ID test với pool easy chung, không thiếu hoặc thừa. Chỉ kiểm tra ID và file, chưa tính score hay dùng giá trị nhãn test; Kiên sẽ đối chiếu lại file score sau khi chạy.
 - Loader khi chưa dùng decomposition đọc query từ `q`, candidate từ `ajjbqk`. Khi bật decomposition, code đọc cache sub-fact có sẵn; chưa tìm thấy code công bố trường đã đưa vào LLM khi tạo cache.
 - Đối chiếu dev: candidate `29664` của query `-3859` có sub-fact ghi mức án 5 năm. Cụm này có trong `pjjg` và `qw`, không có trong `ajjbqk` của file gốc. Kiểm tra bằng tokenizer SAILER revision `7b6bd0c`: sub-fact có 477 token và cụm mức án còn đủ sau cắt 512 token. Chưa xác định được nguồn tạo cache hay ảnh hưởng của cụm này đến score. Sub-fact còn ghi phạt 50.000 tệ, trong khi `pjjg` ghi 30.000 tệ.
 - Paper mục 3.2 và phụ lục B mô tả LLM trích tội danh, điều luật từ cáo buộc hoặc bản án rồi tóm tắt tình tiết, nhưng không chỉ rõ tên trường JSON dùng tạo cache LeCaRD. Cần ghi riêng giới hạn này khi so sánh với BM25/LEAD dùng văn bản gốc.
@@ -74,9 +74,15 @@ Các điểm trên là validation LeCaRDv2, không phải điểm dev16 hay test
 - Train tiếp epoch 2: MAP validation cao nhất 0,95529 ở bước 2.421. Đã xuất [score dev16 epoch 2](../../results/KELLER/dev16_scores_epoch2_step2421.csv), chưa thấy kết quả chấm từ Kiên.
 - Hai lượt một GPU khác cấu hình lượt hai GPU; không lấy điểm validation thay cho kết quả theo giao thức chung.
 
+## Test27 checkpoint bước 80
+
+- Đã xuất [score](../../results/KELLER/test27_scores_step80.csv) và [metadata](../../results/KELLER/test27_metadata_step80.json) trên Kaggle T4, thời gian tính score 211,73 giây.
+- Đủ 27 query, 812 cặp easy; không trùng, thiếu hoặc thừa ID so với pool chung. Query `2403` có 30 candidate.
+- Hash checkpoint, dữ liệu và split khớp lượt dev16; SHA-256 file score khớp metadata. Chưa tính metric; gửi Kiên đối chiếu và chấm chung.
+
 ## Việc tiếp theo
 
-1. Dùng checkpoint bước 80 đã chọn để xuất score easy cho 812 cặp Test27 và gửi Kiên cùng metadata. Notebook KELLER đang chuẩn bị ở máy cá nhân, chưa chạy trên Kaggle.
+1. Gửi Kiên score easy của 812 cặp Test27 và metadata checkpoint bước 80.
 2. Kiên đối chiếu pool Test27 và chấm bằng evaluator chung; sau đó so BM25, LEAD và KELLER.
 3. Bảng chính dùng candidate có nhãn; NDCG dùng nhãn gốc, MAP và P@5/P@10 coi nhãn 3 là liên quan. Nếu làm bảng hard, ghi rõ candidate chưa có nhãn được quy ước là 0.
 4. Giữ split; ghi rõ dữ liệu train riêng và kho ứng viên dùng tính thống kê BM25. Thống nhất lại cách trình bày với nhóm.
