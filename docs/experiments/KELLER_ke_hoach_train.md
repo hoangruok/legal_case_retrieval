@@ -78,12 +78,26 @@ Các điểm trên là validation LeCaRDv2, không phải điểm dev16 hay test
 
 - Đã xuất [score](../../results/KELLER/test27_scores_step80.csv) và [metadata](../../results/KELLER/test27_metadata_step80.json) trên Kaggle T4, thời gian tính score 211,73 giây.
 - Đủ 27 query, 812 cặp easy; không trùng, thiếu hoặc thừa ID so với pool chung. Query `2403` có 30 candidate.
-- Hash checkpoint, dữ liệu và split khớp lượt dev16; SHA-256 file score khớp metadata. Chưa tính metric; gửi Kiên đối chiếu và chấm chung.
+- Hash checkpoint, dữ liệu và split khớp lượt dev16; SHA-256 file score khớp metadata. Kiên xác nhận pool, hash và tính lại 162 giá trị theo query đều khớp.
+- Kiên chấm easy bằng evaluator chung: NDCG@10/20/30 `0,8772 / 0,9161 / 0,9495`, MAP `0,6164`, P@5 `0,4889`, P@10 `0,4667`. Đã tự tính lại bằng evaluator chung, điểm trung bình khớp các số Kiên gửi ở 4 chữ số thập phân: [từng query](../../results/KELLER/test27_metrics_step80.csv), [trung bình](../../results/KELLER/test27_summary_step80.json).
+- Hash file nhãn trong metadata KELLER khác hash file nhãn raw của nhóm. Đối chiếu hash nội dung nhãn theo từng query với manifest chung: cả 107 query đều khớp, gồm đủ dev16 và test27. Chưa đối chiếu trực tiếp byte của hai file gốc nên không kết luận nguyên nhân khác hash toàn file.
+
+## Đối chiếu paper
+
+- [Paper KELLER](https://aclanthology.org/2024.emnlp-main.73.pdf), mục 4.1 và bảng 1, báo đánh giá trên tất cả query LeCaRD với model train trên LeCaRDv2: MAP `0,6684`, NDCG@10 `0,8467`. Code loader công khai lại loại `6816` và `2403`; chưa rõ lý do. Nhóm dùng test27, có `2403`.
+- Giữ nguyên 812 score và thứ hạng Test27, chấm lại bằng `tools/Metrics.py` của tác giả: MAP `0,61636`, NDCG@10 `0,82509`; [kết quả](../../results/KELLER/test27_author_metrics_step80.json). Cách chấm của nhóm cho MAP `0,61636`, NDCG@10 `0,87716`.
+- Lý do NDCG khác: nhóm dùng gain theo nhãn `[0, 1, 2, 3]`, code tác giả dùng `[0, 1, 2, 4]`. MAP giống nhau trên 27 query này vì mỗi query đều có nhãn 3. Không có score hòa trong từng query.
+- Điểm chấm lại theo code tác giả chỉ minh họa ảnh hưởng công thức trên Test27; chưa phải tái hiện điểm trong paper vì tập query và các thiết lập khác nhau. Không chọn lại checkpoint dựa trên kết quả test.
+- Đã chấm toàn bộ 107 query, gồm `6816` và `2403`, với checkpoint bước 80. Đủ 3.228 cặp easy theo pool chung; 812 score test27 khớp chính xác lượt trước. Thời gian xuất score 903,25 giây trên T4.
+- Code loader công khai loại hai query nhưng không nêu lý do; chưa tìm thấy giải thích trong paper hoặc issue đã xem. Tính thêm kết quả 105 query để thấy ảnh hưởng của việc loại, không coi đó là tái hiện đầy đủ giao thức paper.
+- Notebook: [LeCaRD 107 query](../../notebooks/KELLER/KELLER_score_lecard107_trainer_step80.ipynb). Đánh giá bằng code metric của tác giả; kết quả toàn bộ LeCaRD không dùng để chọn lại checkpoint.
+- Metric code tác giả: 107 query đạt MAP `0,6606`, NDCG@10 `0,8497`; bỏ hai query còn 105 query đạt MAP `0,6698`, NDCG@10 `0,8558`. Đã tính lại và khớp file output. [Score](../../results/KELLER/lecard107_scores_step80.csv), [metadata](../../results/KELLER/lecard107_metadata_step80.json), [metric](../../results/KELLER/lecard107_author_metrics_step80.json).
+- Hash pool trong metadata ứng với nội dung pool với xuống dòng LF; bản workspace dùng xuống dòng khác. Nội dung và toàn bộ cặp khớp, hash khớp sau chuẩn hóa xuống dòng.
 
 ## Việc tiếp theo
 
-1. Gửi Kiên score easy của 812 cặp Test27 và metadata checkpoint bước 80.
-2. Kiên đối chiếu pool Test27 và chấm bằng evaluator chung; sau đó so BM25, LEAD và KELLER.
+1. Tổng hợp kết quả BM25, LEAD và KELLER theo evaluator chung khi đủ dữ liệu.
+2. Đối chiếu thiết lập của KELLER với paper; Test27 của nhóm khác tập query và cách tính NDCG của tác giả.
 3. Bảng chính dùng candidate có nhãn; NDCG dùng nhãn gốc, MAP và P@5/P@10 coi nhãn 3 là liên quan. Nếu làm bảng hard, ghi rõ candidate chưa có nhãn được quy ước là 0.
 4. Giữ split; ghi rõ dữ liệu train riêng và kho ứng viên dùng tính thống kê BM25. Thống nhất lại cách trình bày với nhóm.
 5. Đối chiếu paper và tiếp tục [phân tích lỗi dev16](KELLER_phan_tich_loi_dev16.md). Báo nhóm ví dụ cache có thông tin mức án; nguồn cache và ảnh hưởng đến score chưa xác nhận đầy đủ.
