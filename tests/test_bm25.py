@@ -10,7 +10,17 @@ from pathlib import Path
 from zipfile import ZipFile
 
 from scripts.bm25 import BM25, Tokenizer
-from scripts.evaluate import load_manifest_pool
+from scripts.convert_ranking import convert, read_scores
+from scripts.evaluate import (
+    DEFAULT_LABELS,
+    DEFAULT_RUN,
+    ROOT,
+    compare_references,
+    evaluate,
+    load_manifest_pool,
+    read_csv,
+    read_json,
+)
 from scripts.lecard import json_hash, load_lecard
 
 
@@ -65,6 +75,73 @@ class BM25Tests(unittest.TestCase):
     def test_character_tokenizer_normalizes_width_and_punctuation(self):
         tokenizer = Tokenizer("character")
         self.assertEqual(tokenizer("Ａ B, １２!"), ["a", "b", "1", "2"])
+
+
+class ExportTests(unittest.TestCase):
+    def test_saved_model_scores_round_trip_without_changing_ranks(self):
+        rows = read_csv(
+            DEFAULT_RUN / "ranking.csv", ("query_id", "candidate_id", "rank", "score")
+        )
+        scores = {}
+        pools = {}
+        for row in rows:
+            qid, cid = row["query_id"], row["candidate_id"]
+            scores.setdefault(qid, {})[cid] = float(row["score"])
+            pools.setdefault(qid, []).append(cid)
+        converted = convert(scores, list(pools), pools)
+        expected = [
+            (
+                row["query_id"], row["candidate_id"],
+                int(row["rank"]), float(row["score"]),
+            )
+            for row in rows
+        ]
+        actual = [
+            (row["query_id"], row["candidate_id"], row["rank"], row["score"])
+            for row in converted
+        ]
+        self.assertEqual(actual, expected)
+
+    def test_export_preserves_scores_and_numeric_ties(self):
+        rows = convert({"-3859": {"10": 0.5, "2": 0.5}}, ["-3859"],
+                       {"-3859": ["10", "2"]})
+        self.assertEqual([row["candidate_id"] for row in rows], ["2", "10"])
+        self.assertEqual([row["score"] for row in rows], [0.5, 0.5])
+
+    def test_missing_judged_scores_are_not_filled_with_zero(self):
+        with self.assertRaisesRegex(ValueError, "Missing model scores"):
+            convert({"5187": {"1": 0.5}}, ["5187"], {"5187": ["1", "50001"]})
+
+    def test_rank_only_json_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "ranking.json"
+            path.write_text('{"1": [2, 3]}', encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "actual candidate scores"):
+                read_scores(path)
+
+
+class SavedBM25Tests(unittest.TestCase):
+    @unittest.skipUnless(DEFAULT_LABELS.is_file(), "Local LeCaRD labels required")
+    def test_shared_evaluator_matches_both_dev_modes(self):
+        split = json.loads((ROOT / "splits/lecard_split_seed42.json").read_text())
+        manifest = json.loads((ROOT / "splits/lecard_candidate_pools.json").read_text())
+        labels = read_json(DEFAULT_LABELS)
+        for mode, count in (("easy", 483), ("hard", 1603)):
+            with self.subTest(mode=mode):
+                run = ROOT / "results/bm25/train64/dev16" / mode
+                rows = read_csv(
+                    run / "ranking.csv", ("query_id", "candidate_id", "rank", "score")
+                )
+                per_query, summary = evaluate(
+                    rows, labels, split["dev"], mode=mode,
+                    candidate_pool=manifest["pools"][mode],
+                )
+                self.assertEqual(summary["ranking_rows"], count)
+                checks = compare_references(
+                    run, per_query, summary, json_hash(split), mode=mode
+                )
+                self.assertEqual(checks["metrics_csv"]["values_checked"], 96)
+                self.assertEqual(checks["metrics_csv"]["max_absolute_error"], 0)
 
 
 class PipelineTests(unittest.TestCase):
