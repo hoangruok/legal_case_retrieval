@@ -1,0 +1,43 @@
+{
+  "author_commit": "a7cc63c022ba322ef113014e9d54f6f0c60d7654",
+  "checkpoint_step": 80,
+  "checkpoint_model_sha256": "66a4864cc29e66cd98d02299d3d41488faf80b8bf32ccbf040f300c087e3de94",
+  "run_manifest_sha256": "814088bffb716f05166077a6ccd9115994d3b8bb132a9ae672e71eff1595e189",
+  "model_revision": "7b6bd0c2f3eca94c7bf89c79469ec523080dc040",
+  "torch_version": "2.11.0+cu130",
+  "transformers_version": "4.50.3",
+  "gpu": "Tesla T4",
+  "query_count": 16,
+  "pair_count": 483,
+  "dev_ids": [
+    "5156",
+    "3805",
+    "883",
+    "10",
+    "4",
+    "6775",
+    "2387",
+    "-3859",
+    "4719",
+    "4829",
+    "5187",
+    "4873",
+    "5193",
+    "5",
+    "861",
+    "3817"
+  ],
+  "data_sha256": {
+    "queries": "d9647386b6f3501132558ac5bf225ed413ce945bde4fa6999cd73e23d02a0bde",
+    "documents": "51f340664c5e3ae90b86703ca3743749877ccb8300950a796076ac9ad8870639",
+    "labels": "149a4ea67d47640a97c2ec282b7e216d75292365b5e44fc6ab8459c5c35c9b0c"
+  },
+  "split_sha256": "785f8ef81f0097667aa7bb127d6578c958a34738d1c394842b565644d84344d7",
+  "scores_sha256": "c71f46f5c605754954938575fa65aa902109e4cf8df809c25e37f9dd78354d67",
+  "seconds": 114.31,
+  "notes": [
+    "Score cho các candidate có nhãn trong dev16; không tính metric.",
+    "Dùng ID nhãn LeCaRD của tác giả; cần đối chiếu candidate pool chung.",
+    "Không kiểm tra file candidate gốc trong lần chạy này."
+  ]
+}

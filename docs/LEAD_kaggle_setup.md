@@ -58,11 +58,12 @@ Script gốc yêu cầu 8 GPU và dùng Apex khi bật FP16. Cấu hình huấn 
 - Kết quả easy: P@5 `0.530`, P@10 `0.490`, MAP `0.623794`, NDCG@10 `0.874484`, NDCG@20 `0.909254`, NDCG@30 `0.946909`.
 - Kết quả hard: P@5 `0.490`, P@10 `0.460`, MAP `0.585112`, NDCG@10 `0.816862`, NDCG@20 `0.841184`, NDCG@30 `0.873037`.
 - Đây là kết quả sơ bộ trên 20 query, không đại diện cho điểm benchmark đầy đủ. Easy bỏ qua 70 candidate chưa gán nhãn; hard tính chúng là không liên quan.
+- Huy xác nhận 20 query gồm 11 train, 3 dev và 6 test theo split nhóm. Sáu query test là `3746`, `6909`, `3862`, `6700`, `6046`, `3`; kết quả tổng hợp của lượt này đã được xem.
+- Theo Huy, lượt chạy dùng để kiểm tra pipeline và lấy điểm sơ bộ, không dùng để chọn checkpoint cuối hoặc chỉnh hyperparameter; không thể khẳng định điểm này hoàn toàn không ảnh hưởng quyết định train thêm. Cần ghi rõ khi báo cáo kết quả test.
 
-### Trạng thái và giới hạn
+### Trạng thái và giới hạn của lượt ngày 09/12
 
-- Chưa đánh giá đủ cả 107 query.
-- Chưa huấn luyện epoch thứ hai.
+- Lúc ghi nhận, chưa đánh giá đủ cả 107 query và chưa huấn luyện epoch thứ hai; cần Huy xác nhận nếu có lượt mới.
 - Các thay đổi tương thích dùng trong notebook đánh giá (PyTorch checkpoint loading và import AdamW) chỉ áp dụng trên bản code trong `/kaggle/working`; chưa thay đổi mã nguồn LEAD trong repository.
 - Kết quả được tạo trong phiên Kaggle; checkpoint và ranking cần được giữ lại từ output notebook nếu muốn dùng lại.
 
@@ -89,4 +90,11 @@ Input được mount ở chế độ chỉ đọc. Copy các thư mục `dpr` v�
 - **Cảnh báo Hydra về `version_base`, `_self_` hoặc working directory:** các cảnh báo migration này không làm job thất bại; phân biệt chúng với traceback thực sự.
 - **Kiểm tra GPU:** log của script phải báo `device=cuda` và `n_gpu` lớn hơn 0. Một số thư viện khác có thể in cảnh báo CUDA riêng; kiểm tra trực tiếp bằng `torch.cuda.is_available()`.
 
-Đánh giá theo cách repo hiện tại khởi chạy riêng hai subprocess cho từng query: tạo candidate embeddings rồi chạy dense retrieval. Vì thế thời gian khởi động model lặp lại và một query có thể mất vài phút. Dùng `--q test` để chạy 20 query phục vụ kiểm tra nhanh; chỉ báo cáo đây là kết quả sơ bộ. Đánh giá đầy đủ cần kết quả cho cả 107 query và chạy metric ở cả chế độ easy, hard.
+Đánh giá theo cách repo hiện tại khởi chạy riêng hai subprocess cho từng query: tạo candidate embeddings rồi chạy dense retrieval. Vì thế thời gian khởi động model lặp lại và một query có thể mất vài phút. Lượt cũ dùng `--q test` đã chạy trên 20 query có lẫn test27; không dùng tùy chọn này để chọn cấu hình.
+
+### So sánh chung của nhóm
+
+- Đọc ID dev từ `splits/lecard_split_seed42.json`: 16 query, 483 cặp candidate có nhãn; query `5187` có 33 candidate. Dùng cùng pool với Kiên, không tự giới hạn còn 30.
+- Xuất CSV `query_id,candidate_id,score` cho Kiên; ghi thêm checkpoint, dữ liệu train và cấu hình suy luận. Điểm do model tính, không dùng nhãn làm score.
+- Dùng dev16 kiểm tra và chọn cấu hình. Sau khi nhóm khóa checkpoint và cách chấm mới xuất score test27; ghi rõ lượt thử 20 query trước đó đã gồm 6 query test.
+- Bảng chính dùng easy, NDCG@10/20/30 với nhãn gốc; MAP và P@5/P@10 coi nhãn 3 là liên quan. Kiên chấm bằng `scripts/evaluate.py`.

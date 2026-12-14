@@ -1,0 +1,20 @@
+{
+  "description": "Code t?c gi? ch?m c?ng ranking Test27 easy; d?ng ?? ??i chi?u c?ng th?c, kh?ng thay k?t qu? nh?m.",
+  "author_commit": "a7cc63c022ba322ef113014e9d54f6f0c60d7654",
+  "query_count": 27,
+  "pair_count": 812,
+  "metrics": {
+    "MAP": 0.6163606374775183,
+    "NDCG@10": 0.825090020126936,
+    "NDCG@20": 0.8819405852123056,
+    "NDCG@30": 0.9245704796419391
+  },
+  "score_sha256": "b0bf78c1156220365bde11843760a39e56d5d1b2f4a62847054a00d0c211f65d",
+  "labels_sha256": "149a4ea67d47640a97c2ec282b7e216d75292365b5e44fc6ab8459c5c35c9b0c",
+  "author_metrics_py_sha256": "fc67f18b4a8f1e5a5f0441d0a7ef05d3dfa1d6ca147d6e2e6cbea9fcef22b5ba",
+  "notes": [
+    "C?ng ranking; kh?ng c? ?i?m h?a trong t?ng query.",
+    "27 query ??u c? nh?n 3; MAP t?c gi? v? nh?m c?ng ng??ng cho t?p n?y.",
+    "Paper b?o c?o theo t?p v? thi?t l?p kh?c."
+  ]
+}
