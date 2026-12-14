@@ -1,0 +1,46 @@
+{
+  "protocol": "LeCaRD group Dev16 easy, q/ajjbqk, linear label gain",
+  "split_sha256": "c09e8fdde525267713948eabecbe90e59e3e28f42448846856b6c354bee9d289",
+  "results": [
+    {
+      "epoch": 1,
+      "checkpoint": "/kaggle/working/checkpoints/lead_full_1epoch_1796697313/dpr_biencoder.0",
+      "ndcg@10": 0.8510998358665592,
+      "ndcg@20": 0.8747304150986553,
+      "ndcg@30": 0.9129359777300927,
+      "p@5": 0.5625,
+      "p@10": 0.54375,
+      "ap": 0.6539361249170482
+    },
+    {
+      "epoch": 2,
+      "checkpoint": "/kaggle/working/checkpoints/lead_full_resume_1796832953/dpr_biencoder.1",
+      "ndcg@10": 0.8568777706167139,
+      "ndcg@20": 0.8810570357167989,
+      "ndcg@30": 0.9197251826558471,
+      "p@5": 0.5875,
+      "p@10": 0.54375,
+      "ap": 0.6693842527941919
+    },
+    {
+      "epoch": 3,
+      "checkpoint": "/kaggle/working/checkpoints/lead_full_epoch2_1796892082/dpr_biencoder.2",
+      "ndcg@10": 0.8744342958476634,
+      "ndcg@20": 0.8819187221460244,
+      "ndcg@30": 0.9252839158707977,
+      "p@5": 0.5875,
+      "p@10": 0.53125,
+      "ap": 0.6330949403955201
+    }
+  ],
+  "selected": {
+    "epoch": 3,
+    "checkpoint": "/kaggle/working/checkpoints/lead_full_epoch2_1796892082/dpr_biencoder.2",
+    "ndcg@10": 0.8744342958476634,
+    "ndcg@20": 0.8819187221460244,
+    "ndcg@30": 0.9252839158707977,
+    "p@5": 0.5875,
+    "p@10": 0.53125,
+    "ap": 0.6330949403955201
+  }
+}
