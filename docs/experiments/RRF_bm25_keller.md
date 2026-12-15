@@ -86,4 +86,4 @@ Trên tập `test27`, ở cấu hình RRF chuẩn `alpha = 0.25`, kết quả th
 
 Thực nghiệm trên cặp `BM25 + KELLER` cho thấy hai kết luận rõ ràng. Thứ nhất, khi ghép một hệ thống từ khóa yếu hơn đáng kể với một hệ thống LLM mạnh, việc gán trọng số thứ hạng lớn (alpha từ 0.25 trở lên) dễ đưa nhiễu từ vựng vào top đầu; chuẩn hóa điểm Min-Max khắc phục tốt hơn trên tập dev nhưng không tạo khác biệt có ý nghĩa thống kê trên test27. Thứ hai, hai hệ thống bổ trợ rõ nhất ở các vụ án đa tội danh hoặc có cụm danh từ định tội đặc thù.
 
-Khi nhánh C hoàn thiện kết quả LEAD cho `dev16` và `test27`, toàn bộ phép ghép `BM25 + LEAD`, `LEAD + KELLER` và tổ hợp 3 hệ thống `BM25 + LEAD + KELLER` đã được chạy và tổng hợp đầy đủ tại `docs/experiments/RRF_final_report.md` và `docs/experiments/RRF_report_draft_for_team.md`.
+Khi nhánh C hoàn thiện kết quả LEAD cho `dev16` và `test27`, toàn bộ phép ghép `BM25 + LEAD`, `LEAD + KELLER` và tổ hợp 3 hệ thống `BM25 + LEAD + KELLER` đã được chạy và tổng hợp đầy đủ tại `docs/experiments/RRF_final_report.md`.
