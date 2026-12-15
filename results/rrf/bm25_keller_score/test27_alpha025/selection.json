@@ -1,0 +1,11 @@
+{
+  "fusion_method": "score",
+  "split": "test",
+  "selection_metric": "easy_ndcg@10",
+  "k": null,
+  "alphas_tested": [
+    0.25
+  ],
+  "selected_alpha": 0.25,
+  "best_ndcg@10": 0.87293
+}

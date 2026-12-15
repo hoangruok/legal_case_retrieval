@@ -1,0 +1,41 @@
+{
+  "query_count": 27,
+  "ranking_rows": 812,
+  "queries_without_label3": [],
+  "mean_metrics": {
+    "ndcg@10": 0.8348087526191861,
+    "ndcg@20": 0.8805075725117377,
+    "ndcg@30": 0.9285366266595368,
+    "p@5": 0.4518518518518519,
+    "p@10": 0.4333333333333333,
+    "map": 0.5593325237137268
+  },
+  "split_sha256": "c09e8fdde525267713948eabecbe90e59e3e28f42448846856b6c354bee9d289",
+  "subset": "test",
+  "evaluation_mode": "easy",
+  "reference_checks": {
+    "metadata_json": {
+      "matched": true,
+      "mean_metrics_checked": []
+    }
+  },
+  "input_sha256": {
+    "ranking": "2b39fd3bd379243f3d1bdccf6139fd4ee34cf34776b52f01c4600df9af74bf61",
+    "labels": "b076fca0af5350edb2b2d044b3b159d8e20651c18d0ce856f8cd4d17b20dcc5d",
+    "manifest": "da8e9c5dad08832e47ae731ef98e90f15d5f0633b45392221ca2b3069635d4cd"
+  },
+  "protocol": {
+    "candidate_pool": "all_ids_in_supplied_labels_per_query",
+    "unjudged_gain": null,
+    "gain": "linear_label",
+    "discount": "log2(rank + 1)",
+    "idcg": "same_candidate_pool",
+    "zero_idcg": 0,
+    "relevance_label": 3,
+    "ap": "full_ranking; zero_when_no_relevant",
+    "p@5_denominator": 5,
+    "p@10_denominator": 10,
+    "aggregation": "macro_mean_per_query",
+    "tie_break": "candidate_id_numeric_ascending"
+  }
+}

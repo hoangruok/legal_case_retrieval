@@ -1,0 +1,9 @@
+{
+  "split": "test",
+  "selected_weights": [
+    0.1,
+    0.3,
+    0.6
+  ],
+  "best_ndcg@10": 0.865514
+}
