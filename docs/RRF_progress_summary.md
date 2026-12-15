@@ -1,6 +1,6 @@
-# Tổng hợp tiến độ nhánh RRF
+# Tổng hợp tiến độ và kết luận nhánh RRF
 
-Tài liệu này tóm tắt phần việc đã hoàn thành trên nhánh `feat/rrf` sau khi đồng bộ toàn bộ kết quả BM25, LEAD và KELLER từ `origin/main` (`f97fdb6`).
+Tài liệu này tổng hợp phần việc đã hoàn thành trên nhánh `feat/rrf` sau khi đồng bộ toàn bộ kết quả BM25, LEAD và KELLER từ `origin/main` (`f97fdb6`).
 
 ## 1. Mã nguồn và công cụ đã hoàn thành
 
@@ -40,8 +40,14 @@ Tất cả bảng xếp hạng chính thức dưới đây đã chạy qua `scri
 | LEAD (epoch 3) | 0.7634 | 0.7969 | 0.8442 | 0.5117 | 0.4667 | 0.4519 |
 | RRF BM25 + LEAD (alpha = 0.25) | 0.7800 | 0.8252 | 0.8636 | 0.5250 | 0.4815 | 0.4370 |
 
-Cặp `BM25 + LEAD` ở chế độ `hard` đạt mức cải thiện rõ nhất (`+0.0166` NDCG@10, `+0.0283` NDCG@20, `+0.0133` MAP so với LEAD). Tổ hợp ba mô hình `RRF3` đạt `P@5 = 0.5185` cao nhất toàn bảng trên `test27 easy`. Thời gian chạy bước hợp nhất trên CPU là `0.0017` đến `0.0068` giây với 0 tham số huấn luyện.
+## 3. Kết luận rút ra sau từng giai đoạn
 
-## 3. Trạng thái bàn giao
+1. Chuẩn hóa dữ liệu và giao thức: Sự khác biệt về định dạng xuất (CSV 4 cột, CSV 3 cột, JSON), quy tắc hòa điểm và tập ứng viên dễ làm lệch kết quả khi ghép nhóm. Khóa manifest bằng SHA-256 và đối chiếu sai số dưới 1e-12 với `scripts/evaluate.py` bảo đảm tính nhất quán cho toàn bộ bảng so sánh.
+2. Hợp nhất `BM25 + KELLER` (`easy`): Khi hai hệ thống chênh nhau lớn (`0.7141` so với `0.8772`), trọng số RRF lớn (`alpha = 0.25`) kéo điểm trung bình xuống nhẹ (`0.8705`) dù thắng trên 14 trên 27 truy vấn, do các ca BM25 nhiễu nặng như truy vấn 1355 kéo tụt trung bình. Giảm trọng số về `alpha = 0.05` giữ nguyên sức mạnh của KELLER (`0.8773`) và không làm giảm truy vấn nào.
+3. Đối chứng Score Fusion và kiểm định thống kê: Trên tập dev16, chuẩn hóa Min-Max (`0.9203` tại `alpha = 0.15`) vượt RRF vì giữ lại biên độ tự tin của mô hình neural. Trên test27, phép kiểm định Paired Permutation Test xác nhận mọi phương pháp ghép đều vượt BM25 có ý nghĩa thống kê (`p <= 0.0002`), còn chênh lệch so với KELLER (`p = 0.3915` đến `0.9010`) nằm trong dao động ngẫu nhiên.
+4. Hợp nhất `BM25 + LEAD` trên hai chế độ `easy` và `hard`: Khi khoảng cách chất lượng giữa hai mô hình hẹp hơn, RRF cải thiện rõ rệt ở chế độ `hard` (2.702 cặp), vượt LEAD trên 5 trên 6 độ đo (`+0.0166` NDCG@10, `+0.0283` NDCG@20, `+0.0133` MAP, `+0.0148` P@5). Ở chế độ hard có 70 ứng viên nhiễu mỗi truy vấn, LEAD bị giới hạn ở 512 token nên dễ mất chi tiết cuối bản án, còn BM25 đọc toàn văn `ajjbqk` nên lọc nhiễu hiệu quả.
+5. Tổ hợp ba mô hình và chi phí thực thi: Đồng thuận `RRF3(0.10, 0.30, 0.60)` đạt `0.9156` NDCG@10 trên dev16 và đạt `P@5 = 0.5185` cao nhất toàn bảng trên test27, vượt BM25 (`p = 0.0001`) và vượt LEAD (`p = 0.0434`). Toàn bộ bước hợp nhất có 0 tham số huấn luyện và chạy trong `0.0017` đến `0.0068` giây trên CPU.
 
-Báo cáo chi tiết nằm tại `docs/experiments/RRF_final_report.md`. Nhánh `feat/rrf` đã đồng bộ với `origin/main` (`f97fdb6`), không xung đột tệp và sẵn sàng tạo Pull Request hợp nhất vào `main`.
+## 4. Trạng thái bàn giao
+
+Báo cáo phân tích chi tiết nằm tại `docs/experiments/RRF_final_report.md`. Toàn bộ 55 ca kiểm thử tự động trong `tests/` chạy qua với mã thoát 0. Nhánh `feat/rrf` đã đồng bộ với `origin/main` (`f97fdb6`), không xung đột tệp và sẵn sàng tạo Pull Request hợp nhất vào `main`.
