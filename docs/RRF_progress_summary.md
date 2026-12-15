@@ -1,24 +1,41 @@
-# Tổng hợp tiến độ và kết luận nhánh RRF
+# Báo cáo công việc và kết quả nhánh RRF
 
-Tài liệu này tổng hợp phần việc đã hoàn thành trên nhánh `feat/rrf` sau khi đồng bộ toàn bộ kết quả BM25, LEAD và KELLER từ `origin/main` (`f97fdb6`).
+Tài liệu này trình bày phần việc của nhánh `feat/rrf` theo ba nội dung chính: công việc cần thực hiện, cách thức thực hiện và kết quả thu được trên bộ dữ liệu LeCaRD.
 
-## 1. Mã nguồn và công cụ đã hoàn thành
+## 1. Công việc cần thực hiện
 
-Toàn bộ mã nguồn mới nằm gọn trong phạm vi phụ trách của nhánh RRF, không sửa đổi tệp của các thành viên khác.
+Theo phân công nhóm, nhánh RRF đảm nhận bốn nhiệm vụ:
 
-Bộ đọc và kiểm tra dữ liệu trong `src/rrf/schema.py` hỗ trợ đồng thời CSV 4 cột (BM25, LEAD), CSV 3 cột chỉ có điểm (KELLER) và JSON, đối chiếu trực tiếp với `splits/lecard_split_seed42.json` và `splits/lecard_candidate_pools.json`.
+1. Chuẩn hóa dữ liệu đầu vào từ ba mô hình thành phần gồm BM25 (nhánh A), KELLER (nhánh B) và LEAD (nhánh C) để chấm điểm trên cùng giao thức.
+2. Cài đặt thuật toán kết hợp thứ hạng Weighted Reciprocal Rank Fusion (RRF) nhằm kết hợp tín hiệu từ khóa với mô hình neural, chọn tham số trên tập `dev16` và đánh giá độc lập trên tập `test27`.
+3. Tổng hợp bảng so sánh chất lượng, chi phí tính toán và phân tích lỗi giữa các phương pháp trước và sau khi kết hợp.
+4. Xây dựng ứng dụng demo trực quan hóa danh sách truy hồi phục vụ trình bày kết quả.
 
-Mô đun `src/rrf/fusion.py` cài đặt Weighted RRF hai nguồn, hàm `multi_rrf` ghép N mô hình và hàm `score_fusion` chuẩn hóa Min-Max theo từng truy vấn. Quy tắc hòa điểm sắp xếp theo mã số ứng viên tăng dần dạng số nguyên để khớp với `scripts/evaluate.py`.
+## 2. Cách thức thực hiện
 
-Hai kịch bản `scripts/run_rrf_eval.py` và `scripts/run_multi_rrf.py` tự động quét tham số trên `dev16`, khóa cấu hình chạy trên `test27`, chạy kiểm định Paired Permutation Test (10.000 lần lấy mẫu lại) và xuất tệp so sánh từng truy vấn.
+Toàn bộ mã nguồn được cài đặt độc lập trong phạm vi nhánh `feat/rrf`, tuân thủ giao thức chung tại `docs/evaluation_protocol.md` và không sửa đổi tệp của các thành viên khác.
 
-Giao diện trình chiếu gồm `demo/index.html` (BM25 và KELLER), `demo/bm25_lead.html` (BM25 và LEAD) và `demo/app_streamlit.py`, hiển thị nội dung truy vấn, tội danh, bảng tổng hợp và top 10 kết quả.
+### 2.1. Chuẩn hóa dữ liệu và giao thức đánh giá
 
-## 2. Kết quả thực nghiệm trên tập test27
+Mô đun `src/rrf/schema.py` đọc tự động cả ba định dạng kết quả hiện có của nhóm, gồm tệp CSV 4 cột (BM25, LEAD), tệp CSV 3 cột chỉ có điểm (KELLER) và JSON. Bộ kiểm tra đối chiếu trực tiếp danh sách truy vấn từ `splits/lecard_split_seed42.json` và tập ứng viên khóa từ `splits/lecard_candidate_pools.json`. Quy tắc hòa điểm sắp xếp theo mã số ứng viên tăng dần dạng số nguyên để khớp tuyệt đối với `scripts/evaluate.py`.
 
-Tất cả bảng xếp hạng chính thức dưới đây đã chạy qua `scripts/evaluate.py` với mã thoát 0.
+### 2.2. Cài đặt thuật toán hợp nhất và kiểm định thống kê
 
-### Chế độ easy (812 cặp)
+Mô đun `src/rrf/fusion.py` cài đặt công thức Weighted RRF gốc của Cormack, Clarke và Buettcher (SIGIR 2009) với `k = 60`, mở rộng thêm hàm `multi_rrf` cho phép ghép từ ba mô hình trở lên. Để đối chứng vai trò của điểm số so với thứ hạng, mô đun bổ sung hàm `score_fusion` chuẩn hóa điểm từng truy vấn theo phương pháp Min-Max về đoạn `[0, 1]` rồi kết hợp tuyến tính.
+
+Hai kịch bản `scripts/run_rrf_eval.py` và `scripts/run_multi_rrf.py` tự động quét trọng số trên `dev16` (483 cặp easy, 1.603 cặp hard), khóa cấu hình tốt nhất theo `NDCG@10` để chạy đúng một lần trên `test27` (812 cặp easy, 2.702 cặp hard). Mô đun `src/rrf/metrics.py` chạy phép kiểm định Paired Permutation Test (10.000 lần lấy mẫu lại) kèm khoảng tin cậy 95% để kiểm tra ý nghĩa thống kê của mức chênh lệch.
+
+### 2.3. Xây dựng giao diện demo và kiểm thử tự động
+
+Kịch bản `scripts/build_demo.py` tạo hai trang web HTML tĩnh (`demo/index.html` cho BM25 và KELLER, `demo/bm25_lead.html` cho BM25 và LEAD) chạy trực tiếp trên trình duyệt mà không cần cài thư viện ngoài, kèm một ứng dụng Streamlit tại `demo/app_streamlit.py`. Giao diện hiển thị nội dung truy vấn, tội danh, bảng chỉ số tổng hợp, top 10 kết quả của từng mô hình và ghi chú phân tích cho các truy vấn tiêu biểu.
+
+Toàn bộ quy trình được kiểm tra bằng 55 ca kiểm thử tự động trong `tests/` và xác minh lại bằng công cụ chấm điểm chung `scripts/evaluate.py`.
+
+## 3. Kết quả thu được
+
+Tất cả bảng xếp hạng dưới đây đều chạy trên tập `test27` sau khi khóa tham số từ `dev16`, và đã xác minh bằng `scripts/evaluate.py` với mã thoát 0.
+
+### 3.1. Kết quả chế độ easy (812 cặp)
 
 | Phương pháp | NDCG@10 | NDCG@20 | NDCG@30 | MAP | P@5 | P@10 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -32,7 +49,7 @@ Tất cả bảng xếp hạng chính thức dưới đây đã chạy qua `scri
 | ScoreFusion BM25 + KELLER (alpha = 0.15) | 0.8765 | 0.9166 | 0.9500 | 0.6060 | 0.4444 | 0.4593 |
 | RRF 3 mô hình (0.10, 0.30, 0.60) | 0.8655 | 0.9074 | 0.9383 | 0.5966 | 0.5185 | 0.4667 |
 
-### Chế độ hard cho BM25 và LEAD (2.702 cặp)
+### 3.2. Kết quả chế độ hard cho BM25 và LEAD (2.702 cặp)
 
 | Phương pháp | NDCG@10 | NDCG@20 | NDCG@30 | MAP | P@5 | P@10 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -40,14 +57,14 @@ Tất cả bảng xếp hạng chính thức dưới đây đã chạy qua `scri
 | LEAD (epoch 3) | 0.7634 | 0.7969 | 0.8442 | 0.5117 | 0.4667 | 0.4519 |
 | RRF BM25 + LEAD (alpha = 0.25) | 0.7800 | 0.8252 | 0.8636 | 0.5250 | 0.4815 | 0.4370 |
 
-## 3. Kết luận rút ra sau từng giai đoạn
+### 3.3. Chi phí tính toán và phân tích hiệu quả
 
-1. Chuẩn hóa dữ liệu và giao thức: Sự khác biệt về định dạng xuất (CSV 4 cột, CSV 3 cột, JSON), quy tắc hòa điểm và tập ứng viên dễ làm lệch kết quả khi ghép nhóm. Khóa manifest bằng SHA-256 và đối chiếu sai số dưới 1e-12 với `scripts/evaluate.py` bảo đảm tính nhất quán cho toàn bộ bảng so sánh.
-2. Hợp nhất `BM25 + KELLER` (`easy`): Khi hai hệ thống chênh nhau lớn (`0.7141` so với `0.8772`), trọng số RRF lớn (`alpha = 0.25`) kéo điểm trung bình xuống nhẹ (`0.8705`) dù thắng trên 14 trên 27 truy vấn, do các ca BM25 nhiễu nặng như truy vấn 1355 kéo tụt trung bình. Giảm trọng số về `alpha = 0.05` giữ nguyên sức mạnh của KELLER (`0.8773`) và không làm giảm truy vấn nào.
-3. Đối chứng Score Fusion và kiểm định thống kê: Trên tập dev16, chuẩn hóa Min-Max (`0.9203` tại `alpha = 0.15`) vượt RRF vì giữ lại biên độ tự tin của mô hình neural. Trên test27, phép kiểm định Paired Permutation Test xác nhận mọi phương pháp ghép đều vượt BM25 có ý nghĩa thống kê (`p <= 0.0002`), còn chênh lệch so với KELLER (`p = 0.3915` đến `0.9010`) nằm trong dao động ngẫu nhiên.
-4. Hợp nhất `BM25 + LEAD` trên hai chế độ `easy` và `hard`: Khi khoảng cách chất lượng giữa hai mô hình hẹp hơn, RRF cải thiện rõ rệt ở chế độ `hard` (2.702 cặp), vượt LEAD trên 5 trên 6 độ đo (`+0.0166` NDCG@10, `+0.0283` NDCG@20, `+0.0133` MAP, `+0.0148` P@5). Ở chế độ hard có 70 ứng viên nhiễu mỗi truy vấn, LEAD bị giới hạn ở 512 token nên dễ mất chi tiết cuối bản án, còn BM25 đọc toàn văn `ajjbqk` nên lọc nhiễu hiệu quả.
-5. Tổ hợp ba mô hình và chi phí thực thi: Đồng thuận `RRF3(0.10, 0.30, 0.60)` đạt `0.9156` NDCG@10 trên dev16 và đạt `P@5 = 0.5185` cao nhất toàn bảng trên test27, vượt BM25 (`p = 0.0001`) và vượt LEAD (`p = 0.0434`). Toàn bộ bước hợp nhất có 0 tham số huấn luyện và chạy trong `0.0017` đến `0.0068` giây trên CPU.
+Bước hợp nhất RRF và Score Fusion không có tham số huấn luyện và chạy trên CPU trong `0.0017` đến `0.0068` giây cho toàn bộ 27 truy vấn.
+
+Ở cặp `BM25 + LEAD`, RRF phát huy rõ ưu thế bổ trợ trên tập `hard` nhiều nhiễu (2.702 cặp) khi vượt LEAD trên 5 trên 6 độ đo (`+0.0166` NDCG@10, `+0.0283` NDCG@20, `+0.0133` MAP, `+0.0148` P@5). Do LEAD bị giới hạn 512 token nên dễ mất tình tiết ở cuối bản án, còn BM25 đọc toàn văn `ajjbqk` nên hỗ trợ lọc ứng viên nhiễu hiệu quả.
+
+Ở cặp `BM25 + KELLER`, do hai mô hình chênh lệch chất lượng lớn (`0.7141` so với `0.8772`), việc đặt trọng số `alpha = 0.25` khiến các truy vấn BM25 nhiễu mạnh (như truy vấn 1355 giảm `0.1409`) kéo điểm trung bình xuống nhẹ (`0.8705`), dù RRF vẫn thắng trên 14 trên 27 truy vấn. Hạ `alpha = 0.05` giữ nguyên hiệu năng KELLER (`0.8773`), còn chuẩn hóa điểm Min-Max đạt cao hơn RRF trên tập `dev16` (`0.9203` tại `alpha = 0.15`). Tổ hợp ba mô hình `RRF3` đạt `P@5 = 0.5185` cao nhất toàn bảng trên `test27`, vượt BM25 (`p = 0.0001`) và LEAD (`p = 0.0434`) có ý nghĩa thống kê.
 
 ## 4. Trạng thái bàn giao
 
-Báo cáo phân tích chi tiết nằm tại `docs/experiments/RRF_final_report.md`. Toàn bộ 55 ca kiểm thử tự động trong `tests/` chạy qua với mã thoát 0. Nhánh `feat/rrf` đã đồng bộ với `origin/main` (`f97fdb6`), không xung đột tệp và sẵn sàng tạo Pull Request hợp nhất vào `main`.
+Báo cáo phân tích lỗi chi tiết theo từng truy vấn nằm tại `docs/experiments/RRF_final_report.md` và `docs/experiments/RRF_bm25_keller.md`. Toàn bộ mã nguồn biên dịch sạch qua `compileall`, vượt qua 55 trên 55 ca kiểm thử và sẵn sàng tạo Pull Request hợp nhất nhánh `feat/rrf` vào `main`.
