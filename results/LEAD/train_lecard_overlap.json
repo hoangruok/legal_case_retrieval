@@ -1,0 +1,641 @@
+{
+  "train_file_sha256": "5ae8cc41e5c780941e412b4fdb1a262dea43fb389cca66e2e8b0b4bcd799d419",
+  "train_rows": 98060,
+  "train_string_fields_min_normalized_length": 80,
+  "fields_checked": {
+    "JG": 97991,
+    "LY": 98043,
+    "SS": 98060,
+    "key": 97972,
+    "query": 39185,
+    "similar case": 93418
+  },
+  "split_sha256": "c09e8fdde525267713948eabecbe90e59e3e28f42448846856b6c354bee9d289",
+  "lecard_source_sha256": {
+    "queries": "adf8d5ae49c5dcf72e64196a0c28b0408758efe98d915fba846b52dc77060c8d",
+    "labels": "b076fca0af5350edb2b2d044b3b159d8e20651c18d0ce856f8cd4d17b20dcc5d",
+    "candidate_content": "4a8848afe6c7ad3eeb511abc0fd3088494b2ab0e9277374c82457d6f360a03fc"
+  },
+  "lecard_queries_checked": 107,
+  "lecard_candidate_pairs_checked": 10718,
+  "normalization": "NFKC and remove whitespace",
+  "exact_matches": [
+    {
+      "train_row": 2361,
+      "train_id": "1c43f2ab-a570-40d7-900f-a19ccc111f2a",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "6046",
+      "candidate_id": "559"
+    },
+    {
+      "train_row": 2634,
+      "train_id": "7f441518-42bf-4181-9e06-35acc9f4b5da",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "5187",
+      "candidate_id": "25529"
+    },
+    {
+      "train_row": 3724,
+      "train_id": "5c4e60d5-4523-42cf-8475-388fbab17e45",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "2373",
+      "candidate_id": "34731"
+    },
+    {
+      "train_row": 4243,
+      "train_id": "fbd914fe-71da-476b-8500-8ad4349c0901",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "6909",
+      "candidate_id": "10500"
+    },
+    {
+      "train_row": 7401,
+      "train_id": "d0785b75-9ce3-4398-94c6-531fad7aa08d",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "6409",
+      "candidate_id": "2191"
+    },
+    {
+      "train_row": 7423,
+      "train_id": "1c43f2ab-a570-40d7-900f-a19ccc111f2a",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "6046",
+      "candidate_id": "559"
+    },
+    {
+      "train_row": 7463,
+      "train_id": "2635a116-36ce-41e3-9d5c-dd361f8b899d",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "16",
+      "candidate_id": "6473"
+    },
+    {
+      "train_row": 7463,
+      "train_id": "2635a116-36ce-41e3-9d5c-dd361f8b899d",
+      "train_field": "key",
+      "type": "candidate",
+      "query_id": "16",
+      "candidate_id": "6473"
+    },
+    {
+      "train_row": 10472,
+      "train_id": "31f594f9-c89f-46d5-bb57-a78386d5a409",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "4873",
+      "candidate_id": "15136"
+    },
+    {
+      "train_row": 15410,
+      "train_id": "32e375e2-d6d1-406e-afc5-97cbac47f564",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "6700",
+      "candidate_id": "18761"
+    },
+    {
+      "train_row": 17638,
+      "train_id": "9cce1276-c91a-4c27-8e4e-1678ef5c368d",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "6394",
+      "candidate_id": "26510"
+    },
+    {
+      "train_row": 18553,
+      "train_id": "35c054e1-aaa4-4a36-a3dc-1b3196039d37",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "6409",
+      "candidate_id": "11969"
+    },
+    {
+      "train_row": 18553,
+      "train_id": "35c054e1-aaa4-4a36-a3dc-1b3196039d37",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "6081",
+      "candidate_id": "11969"
+    },
+    {
+      "train_row": 20365,
+      "train_id": "acbb77b1-e61b-4afd-bf7c-65a16780ca9d",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "18",
+      "candidate_id": "30975"
+    },
+    {
+      "train_row": 22145,
+      "train_id": "b2734570-df65-4cc8-b27f-95539f5631ab",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "17",
+      "candidate_id": "14415"
+    },
+    {
+      "train_row": 22462,
+      "train_id": "03e7a2e7-9e3e-4c7c-aae6-07f976b1b7e5",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "3952",
+      "candidate_id": "23607"
+    },
+    {
+      "train_row": 23294,
+      "train_id": "7605dff4-c71d-47d9-b006-07ef5adfadbb",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "2331",
+      "candidate_id": "39460"
+    },
+    {
+      "train_row": 24222,
+      "train_id": "381dd5fd-6201-4bca-b4ee-f8f310de6123",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "2174",
+      "candidate_id": "29810"
+    },
+    {
+      "train_row": 24988,
+      "train_id": "b2734570-df65-4cc8-b27f-95539f5631ab",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "17",
+      "candidate_id": "14415"
+    },
+    {
+      "train_row": 30893,
+      "train_id": "5efdb9bb-1c9e-400a-aea9-5f3872ee6c57",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "13",
+      "candidate_id": "36942"
+    },
+    {
+      "train_row": 32535,
+      "train_id": "acbb77b1-e61b-4afd-bf7c-65a16780ca9d",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "18",
+      "candidate_id": "30975"
+    },
+    {
+      "train_row": 32588,
+      "train_id": "50406053-7a4d-4a2d-8160-7ece71128268",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "6905",
+      "candidate_id": "12571"
+    },
+    {
+      "train_row": 33591,
+      "train_id": "83e0dc8d-a643-4d3c-97de-c60f20ed54a9",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "5187",
+      "candidate_id": "3341"
+    },
+    {
+      "train_row": 33591,
+      "train_id": "83e0dc8d-a643-4d3c-97de-c60f20ed54a9",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "4",
+      "candidate_id": "3341"
+    },
+    {
+      "train_row": 34327,
+      "train_id": "de449e79-3a74-4044-bbec-50a73a30ba8c",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "27",
+      "candidate_id": "4436"
+    },
+    {
+      "train_row": 34802,
+      "train_id": "15b2d427-3fda-40ba-89ff-6a9644049097",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "2174",
+      "candidate_id": "28193"
+    },
+    {
+      "train_row": 35290,
+      "train_id": "ce4ad8c3-efd4-453e-82dd-5009d281599b",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "6394",
+      "candidate_id": "32871"
+    },
+    {
+      "train_row": 36481,
+      "train_id": "eb79d844-06de-452a-a6a9-d803c6f11896",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "6282",
+      "candidate_id": "37349"
+    },
+    {
+      "train_row": 36481,
+      "train_id": "eb79d844-06de-452a-a6a9-d803c6f11896",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "4847",
+      "candidate_id": "37349"
+    },
+    {
+      "train_row": 37296,
+      "train_id": "4c8f79d5-f37d-4787-9f82-30cc588ad969",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "5193",
+      "candidate_id": "6539"
+    },
+    {
+      "train_row": 37296,
+      "train_id": "4c8f79d5-f37d-4787-9f82-30cc588ad969",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "14",
+      "candidate_id": "6539"
+    },
+    {
+      "train_row": 37436,
+      "train_id": "4c7a81c2-03c8-4dd8-9e42-fa5fab2bdca7",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "3805",
+      "candidate_id": "520"
+    },
+    {
+      "train_row": 38419,
+      "train_id": "b68dc223-7bdb-4f88-bfde-a204a4bb2630",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "17",
+      "candidate_id": "28762"
+    },
+    {
+      "train_row": 39256,
+      "train_id": "dc07ee57-8736-4219-aace-50f4f43d7465",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "3228",
+      "candidate_id": "2352"
+    },
+    {
+      "train_row": 39771,
+      "train_id": "f89baaa7-e8c8-4418-b5d5-90f32e845fae",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "1355",
+      "candidate_id": "28069"
+    },
+    {
+      "train_row": 40182,
+      "train_id": "f2fb2850-2153-45a9-b056-09ed86c4ea6f",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "6820",
+      "candidate_id": "4689"
+    },
+    {
+      "train_row": 41158,
+      "train_id": "a5325ef6-67cd-4dfa-aa73-813b83021496",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "3814",
+      "candidate_id": "19907"
+    },
+    {
+      "train_row": 44282,
+      "train_id": "febc975d-6a18-4337-873c-c95816919de9",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "6094",
+      "candidate_id": "39899"
+    },
+    {
+      "train_row": 46059,
+      "train_id": "ba15a059-2637-484f-bbb4-f716017a3c14",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "26",
+      "candidate_id": "29594"
+    },
+    {
+      "train_row": 46237,
+      "train_id": "75e5c933-f254-4a90-8983-b1e64abc4c2b",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "22",
+      "candidate_id": "941"
+    },
+    {
+      "train_row": 46488,
+      "train_id": "d452dade-0713-40ad-ba99-2bd014841691",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "1972",
+      "candidate_id": "22649"
+    },
+    {
+      "train_row": 46953,
+      "train_id": "650cb046-7f15-442b-98ee-ff87ebe61c8b",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "6094",
+      "candidate_id": "19680"
+    },
+    {
+      "train_row": 49674,
+      "train_id": "dcb42ce2-30de-4a5b-a2fb-da90baaea9aa",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "1325",
+      "candidate_id": "11344"
+    },
+    {
+      "train_row": 49799,
+      "train_id": "b68dc223-7bdb-4f88-bfde-a204a4bb2630",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "17",
+      "candidate_id": "28762"
+    },
+    {
+      "train_row": 54800,
+      "train_id": "97d3bc02-9899-4247-ad50-bd07ff0f839e",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "4852",
+      "candidate_id": "12720"
+    },
+    {
+      "train_row": 55766,
+      "train_id": "b5a2e61c-b01b-4246-8877-c9f53051d693",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "6775",
+      "candidate_id": "35920"
+    },
+    {
+      "train_row": 58147,
+      "train_id": "224f09b0-0a3b-4f48-8652-6141a129009c",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "3814",
+      "candidate_id": "19907"
+    },
+    {
+      "train_row": 59420,
+      "train_id": "5efdb9bb-1c9e-400a-aea9-5f3872ee6c57",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "13",
+      "candidate_id": "36942"
+    },
+    {
+      "train_row": 61055,
+      "train_id": "150dc67b-f0ff-4c77-92c7-c734285acf9e",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "6905",
+      "candidate_id": "19256"
+    },
+    {
+      "train_row": 63495,
+      "train_id": "d89b519b-0ab0-49e0-8bd6-d708339e842d",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "1325",
+      "candidate_id": "22185"
+    },
+    {
+      "train_row": 65982,
+      "train_id": "df669b45-ab62-4721-915f-1f696c71f75e",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "2198",
+      "candidate_id": "20211"
+    },
+    {
+      "train_row": 66414,
+      "train_id": "b95ebf92-03e5-4035-a2cf-22875eb18c5d",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "6081",
+      "candidate_id": "3248"
+    },
+    {
+      "train_row": 66476,
+      "train_id": "6e84a750-6b52-4c01-80a5-6312b22d9c8f",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "1405",
+      "candidate_id": "25736"
+    },
+    {
+      "train_row": 66614,
+      "train_id": "dd3ccb65-1349-455d-8cce-2cc5e6ad36b9",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "16",
+      "candidate_id": "32009"
+    },
+    {
+      "train_row": 66714,
+      "train_id": "bc54a6c9-f3f2-4cf8-9628-14adb6b36f87",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "6700",
+      "candidate_id": "23320"
+    },
+    {
+      "train_row": 69048,
+      "train_id": "ce5462b6-010a-42eb-8bee-802518fcf606",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "12",
+      "candidate_id": "36837"
+    },
+    {
+      "train_row": 69048,
+      "train_id": "ce5462b6-010a-42eb-8bee-802518fcf606",
+      "train_field": "key",
+      "type": "candidate",
+      "query_id": "12",
+      "candidate_id": "36837"
+    },
+    {
+      "train_row": 69977,
+      "train_id": "08d89c8e-d1a7-4b6c-aa0c-5ce9e008ced2",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "6706",
+      "candidate_id": "22099"
+    },
+    {
+      "train_row": 70486,
+      "train_id": "08d89c8e-d1a7-4b6c-aa0c-5ce9e008ced2",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "6706",
+      "candidate_id": "22099"
+    },
+    {
+      "train_row": 70547,
+      "train_id": "d1ed00c0-e755-4df8-b4cd-7ced5fb11702",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "1972",
+      "candidate_id": "16613"
+    },
+    {
+      "train_row": 70547,
+      "train_id": "d1ed00c0-e755-4df8-b4cd-7ced5fb11702",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "5511",
+      "candidate_id": "16613"
+    },
+    {
+      "train_row": 70643,
+      "train_id": "257874d2-a52b-42af-916c-687baaab6f77",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "3862",
+      "candidate_id": "19220"
+    },
+    {
+      "train_row": 77061,
+      "train_id": "75968e6f-f3c9-4b17-98c2-f786efad5ae9",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "6775",
+      "candidate_id": "12609"
+    },
+    {
+      "train_row": 82263,
+      "train_id": "f89baaa7-e8c8-4418-b5d5-90f32e845fae",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "1355",
+      "candidate_id": "28069"
+    },
+    {
+      "train_row": 85032,
+      "train_id": "403abab4-01ed-440d-80da-ab5df525b3a8",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "4023",
+      "candidate_id": "9396"
+    },
+    {
+      "train_row": 86187,
+      "train_id": "d89b519b-0ab0-49e0-8bd6-d708339e842d",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "1325",
+      "candidate_id": "22185"
+    },
+    {
+      "train_row": 86488,
+      "train_id": "a68c4004-af35-41ab-8e42-03fdf95b2544",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "3342",
+      "candidate_id": "22748"
+    },
+    {
+      "train_row": 87493,
+      "train_id": "5a5cc54d-ed52-4e23-9eed-bae22b7b6c5d",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "3228",
+      "candidate_id": "35506"
+    },
+    {
+      "train_row": 89184,
+      "train_id": "39e95f9f-4ca3-402c-8aca-e18eba178956",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "6046",
+      "candidate_id": "12511"
+    },
+    {
+      "train_row": 89206,
+      "train_id": "01fb7ec7-0492-4683-b295-8af88d270c32",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "5239",
+      "candidate_id": "33534"
+    },
+    {
+      "train_row": 89633,
+      "train_id": "656a5f1f-1d94-4e6a-a2f0-6de7dc78febd",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "-5180",
+      "candidate_id": "28237"
+    },
+    {
+      "train_row": 91026,
+      "train_id": "011cf64c-5f4c-4d2b-8087-3b5102d63a01",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "883",
+      "candidate_id": "25117"
+    },
+    {
+      "train_row": 94946,
+      "train_id": "d674e8df-8a9d-4413-bf9d-ad137c2b10f2",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "2203",
+      "candidate_id": "24815"
+    },
+    {
+      "train_row": 95371,
+      "train_id": "15b2d427-3fda-40ba-89ff-6a9644049097",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "2174",
+      "candidate_id": "28193"
+    },
+    {
+      "train_row": 96178,
+      "train_id": "8b874134-b2d7-4672-95e7-8598c5b0bcdc",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "221",
+      "candidate_id": "24032"
+    },
+    {
+      "train_row": 96850,
+      "train_id": "8a571c52-587a-4516-802c-17bdcae0426f",
+      "train_field": "SS",
+      "type": "candidate",
+      "query_id": "9",
+      "candidate_id": "21227"
+    }
+  ],
+  "six_test_query_ids": [
+    "3",
+    "3746",
+    "3862",
+    "6046",
+    "6700",
+    "6909"
+  ],
+  "six_queries_contained_in_training_fields": []
+}
