@@ -37,7 +37,7 @@ Khác với tác giả:
 
 - Paper ghi batch 128 trên 4 GPU A100 40 GB. Đã thử 64/GPU trên hai T4 nhưng hết bộ nhớ; 48/GPU chạy được 40 bước, dùng gần hết VRAM. Batch khác thì số negative trong mỗi bước cũng khác.
 - Paper ghi loss `L_R + 0.9 * L_S`; code công khai cộng hai loss với hệ số 1. Lần train này theo code công khai.
-- Paper mô tả positive là nhãn từ 2 trở lên; cách lọc trong code công khai như trên.
+- Paper mục 4.1 quy định nhãn từ 2 trở lên là positive khi đánh giá LeCaRDv2. Code công khai lọc positive khi train như trên; chưa xác nhận được paper có dùng cùng quy tắc lọc train hay không.
 - Nhóm tách riêng validation từ train LeCaRDv2, dùng seed 42 và thay nhánh negative chéo GPU bằng adapter của nhóm. Batch cuối không đủ số cặp được bỏ qua. Repo tác giả có dùng LeCaRDv2 test để đánh giá trong lúc train và cấu hình seed 0.
 - Repo yêu cầu file `bm25_top1k.json` dù `hard_negative_num=0`; lần này không dùng loader đó. Chưa tái hiện bước bổ sung candidate BM25 theo paper.
 
@@ -52,6 +52,8 @@ Khác với tác giả:
 Run Kaggle: `20261210_033855_776062`.
 
 - Hoàn thành 800 bước, 10 epoch; thời gian train khoảng 2 giờ 30 phút, peak 13.750,5 MiB/GPU.
+- Log tiến trình hiển thị bước 80 tại khoảng 14 phút 58 giây; đây là thời gian đến mốc train, chưa tách riêng thời gian ghi checkpoint hay validation. Tổng `train_runtime` của rank 0 là 8.999,6415 giây.
+- Lần chạy một GPU cùng model/revision ghi 102.267.648 tham số, toàn bộ `requires_grad=True`; wrapper hai GPU không thêm tham số. Log train hai GPU chưa ghi riêng số tham số, CPU hoặc RAM của phiên.
 - Optimizer bỏ qua 4 bước `1, 2, 3, 9` khi FP16 hạ loss scale. Từ bước 10 đến 800 không có bước bị bỏ qua theo log.
 - Đã kiểm tra lại manifest và log bước 800: 10 epoch, 800 bước, batch 48/GPU trên 2 T4, 7.682 cặp train và 4 bước bỏ qua.
 - Log liệt kê đủ checkpoint từ bước 80 đến 800, cách nhau 80 bước.
@@ -84,14 +86,15 @@ Các điểm trên là validation LeCaRDv2, không phải điểm dev16 hay test
 
 ## Đối chiếu paper
 
+- [Bảng đối chiếu đầy đủ các metric với paper](KELLER_doi_chieu_paper.md), gồm kết quả LeCaRD 107 query và LeCaRDv2.
 - [Paper KELLER](https://aclanthology.org/2024.emnlp-main.73.pdf), mục 4.1 và bảng 1, báo đánh giá trên tất cả query LeCaRD với model train trên LeCaRDv2: MAP `0,6684`, NDCG@10 `0,8467`. Code loader công khai lại loại `6816` và `2403`; chưa rõ lý do. Nhóm dùng test27, có `2403`.
 - Giữ nguyên 812 score và thứ hạng Test27, chấm lại bằng `tools/Metrics.py` của tác giả: MAP `0,61636`, NDCG@10 `0,82509`; [kết quả](../../results/KELLER/test27_author_metrics_step80.json). Cách chấm của nhóm cho MAP `0,61636`, NDCG@10 `0,87716`.
 - Lý do NDCG khác: nhóm dùng gain theo nhãn `[0, 1, 2, 3]`, code tác giả dùng `[0, 1, 2, 4]`. MAP giống nhau trên 27 query này vì mỗi query đều có nhãn 3. Không có score hòa trong từng query.
 - Điểm chấm lại theo code tác giả chỉ minh họa ảnh hưởng công thức trên Test27; chưa phải tái hiện điểm trong paper vì tập query và các thiết lập khác nhau. Không chọn lại checkpoint dựa trên kết quả test.
 - Đã chấm toàn bộ 107 query, gồm `6816` và `2403`, với checkpoint bước 80. Đủ 3.228 cặp easy theo pool chung; 812 score test27 khớp chính xác lượt trước. Thời gian xuất score 903,25 giây trên T4.
-- Code loader công khai loại hai query nhưng không nêu lý do; chưa tìm thấy giải thích trong paper hoặc issue đã xem. Tính thêm kết quả 105 query để thấy ảnh hưởng của việc loại, không coi đó là tái hiện đầy đủ giao thức paper.
+- Code loader công khai loại hai query nhưng không nêu lý do; lượt nhóm giữ đủ 107 query theo paper.
 - Notebook: [LeCaRD 107 query](../../notebooks/KELLER/KELLER_score_lecard107_trainer_step80.ipynb). Đánh giá bằng code metric của tác giả; kết quả toàn bộ LeCaRD không dùng để chọn lại checkpoint.
-- Metric code tác giả: 107 query đạt MAP `0,6606`, NDCG@10 `0,8497`; bỏ hai query còn 105 query đạt MAP `0,6698`, NDCG@10 `0,8558`. Đã tính lại và khớp file output. [Score](../../results/KELLER/lecard107_scores_step80.csv), [metadata](../../results/KELLER/lecard107_metadata_step80.json), [metric](../../results/KELLER/lecard107_author_metrics_step80.json).
+- Sau khi bổ sung 10 candidate BM25 xấp xỉ cho query `3342`, metric code tác giả trên 107 query đạt MAP `0,6576`, NDCG@10 `0,8448`. [Kết quả và score](../../results/KELLER/lecard107_bm25_step80/metrics.json); chi tiết cách chọn candidate nằm trong bảng đối chiếu.
 - Hash pool trong metadata ứng với nội dung pool với xuống dòng LF; bản workspace dùng xuống dòng khác. Nội dung và toàn bộ cặp khớp, hash khớp sau chuẩn hóa xuống dòng.
 
 ## Việc tiếp theo
