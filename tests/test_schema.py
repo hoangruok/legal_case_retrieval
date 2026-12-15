@@ -11,6 +11,7 @@ if str(ROOT) not in sys.path:
 
 from src.rrf.schema import (
     ValidationError,
+    load_candidate_pools,
     load_labels,
     load_rankings,
     load_split_ids,
@@ -21,8 +22,9 @@ from src.rrf.schema import (
 
 
 class SchemaTests(unittest.TestCase):
-    def test_load_split_ids_from_repo(self):
+    def test_load_split_ids_and_manifest_from_repo(self):
         split_path = ROOT / "splits" / "lecard_split_seed42.json"
+        manifest_path = ROOT / "splits" / "lecard_candidate_pools.json"
         dev_ids = load_split_ids(split_path, "dev")
         test_ids = load_split_ids(split_path, "test")
         all_ids = load_split_ids(split_path, "all")
@@ -32,19 +34,50 @@ class SchemaTests(unittest.TestCase):
         self.assertEqual(len(all_ids), 107)
         self.assertIn("-1071", all_ids)
 
+        easy_pools = load_candidate_pools(manifest_path, "easy")
+        self.assertEqual(sum(len(easy_pools[q]) for q in dev_ids), 483)
+        self.assertEqual(sum(len(easy_pools[q]) for q in test_ids), 812)
+
+    def test_load_keller_3col_csv_and_numeric_tie_break(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            keller_csv = Path(tmp) / "keller_scores.csv"
+            with keller_csv.open("w", encoding="utf-8", newline="") as f:
+                w = csv.writer(f)
+                w.writerow(["query_id", "candidate_id", "score"])
+                # Tie between candidate 10 and 2 -> numeric ascending requires 2 before 10
+                w.writerow(["5156", "10", "0.80"])
+                w.writerow(["5156", "2", "0.80"])
+                w.writerow(["5156", "100", "0.95"])
+
+            rankings = load_rankings(keller_csv)
+            self.assertEqual([x.candidate_id for x in rankings["5156"]], ["100", "2", "10"])
+            self.assertEqual([x.rank for x in rankings["5156"]], [1, 2, 3])
+
+    def test_load_real_bm25_and_keller_dev16_match_manifest(self):
+        split_path = ROOT / "splits" / "lecard_split_seed42.json"
+        manifest_path = ROOT / "splits" / "lecard_candidate_pools.json"
+        dev_ids = load_split_ids(split_path, "dev")
+        easy_pools = load_candidate_pools(manifest_path, "easy")
+
+        bm25 = load_rankings(ROOT / "results/bm25/train64/dev16/easy/ranking.csv")
+        keller = load_rankings(ROOT / "results/KELLER/dev16_scores_step80.csv")
+
+        validate_rankings(bm25, expected_query_ids=dev_ids, candidate_pool=easy_pools)
+        validate_rankings(keller, expected_query_ids=dev_ids, candidate_pool=easy_pools)
+
     def test_load_json_and_csv_adapters(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_dir = Path(tmp)
             json_path = tmp_dir / "lead.json"
             json_path.write_text(
-                json.dumps({"5156": [101, 102, 103], "3805": ["201", "202", "203"]}),
+                json.dumps({"5156": [101, 102, 103], "3805": {"10": 0.5, "2": 0.5}}),
                 encoding="utf-8",
             )
             r_json = load_rankings(json_path)
             self.assertEqual([x.candidate_id for x in r_json["5156"]], ["101", "102", "103"])
-            self.assertEqual(r_json["5156"][0].rank, 1)
+            self.assertEqual([x.candidate_id for x in r_json["3805"]], ["2", "10"])
 
-            csv_path = tmp_dir / "caseencoder.csv"
+            csv_path = tmp_dir / "bm25.csv"
             with csv_path.open("w", encoding="utf-8", newline="") as f:
                 w = csv.writer(f)
                 w.writerow(["query_id", "candidate_id", "rank", "score"])

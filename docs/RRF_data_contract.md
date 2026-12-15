@@ -1,39 +1,38 @@
-# Hợp đồng dữ liệu kết quả xếp hạng (Data Contract) cho nhóm
+# Hợp đồng dữ liệu kết quả xếp hạng (Data Contract) cho nhánh RRF
 
-Tài liệu này thống nhất định dạng đầu ra của các nhánh **A (BM25)**, **B (CaseEncoder)** và **C (LEAD)** để nhánh **D (RRF và đánh giá)** ghép hạng và chấm điểm chính xác trên cùng giao thức.
+Tài liệu này đồng bộ hoàn toàn với [`docs/evaluation_protocol.md`](evaluation_protocol.md) của nhóm để nhánh **D (RRF và Demo)** đọc trực tiếp kết quả từ **A (BM25)**, **B (KELLER)** và **C (LEAD)** mà không cần sửa đổi mã nguồn của các thành viên khác.
 
-## 1. Tập truy vấn chuẩn
+## 1. Split và Candidate Pool chuẩn
 
-Tất cả thí nghiệm so sánh chung phải xuất kết quả theo danh sách ID trong [`splits/lecard_split_seed42.json`](../splits/lecard_split_seed42.json):
-- `dev`: **16** query (dùng chọn trọng số RRF $\alpha \in \{0.25, 0.50, 0.75\}$).
-- `test`: **27** query (dùng báo cáo kết quả cuối cùng, tuyệt đối không chọn lại tham số trên tập này).
+* Split khóa cố định: [`splits/lecard_split_seed42.json`](../splits/lecard_split_seed42.json) (`dev`: **16** query; `test`: **27** query).
+* Candidate pool khóa cố định: [`splits/lecard_candidate_pools.json`](../splits/lecard_candidate_pools.json) (`dev16`: **483** cặp easy / **1.603** cặp hard; `test27`: **812** cặp easy). Không cắt cứng về 30 hay 100 candidate.
+* Quy tắc hòa điểm (*tie-break*): `candidate_id` **số nguyên tăng dần** (`2 < 10`), khớp 100% với `scripts/evaluate.py`.
 
-## 2. Định dạng file được hỗ trợ
+## 2. Các định dạng đầu vào được `src/rrf/schema.py` hỗ trợ tự động
 
-Adapter tại `src/rrf/schema.py` hỗ trợ tự động cả hai định dạng:
-
-### Cách 1: CSV chuẩn (khuyến nghị)
+### Định dạng 1: CSV 4 cột (chuẩn BM25 và `scripts/convert_ranking.py`)
 ```csv
 query_id,candidate_id,rank,score
-5156,4348,1,0.94720584
-5156,31607,2,0.93979990
+5156,38633,1,264.06824017031965
 ```
-- `rank` đánh số từ `1` tăng dần liên tục cho từng `query_id`.
-- `score` là tùy chọn (có thể để trống nếu chỉ xuất thứ hạng).
 
-### Cách 2: JSON (tương thích `lecard-evaluation.ipynb` của nhánh LEAD)
-```json
-{
-  "5156": ["4348", "31607", "18097"],
-  "3805": ["1201", "9921", "4450"]
-}
+### Định dạng 2: CSV 3 cột (chuẩn `results/KELLER/*_scores_step80.csv`)
+```csv
+query_id,candidate_id,score
+5156,38633,0.980007529258728
 ```
-- Danh sách `candidate_id` phải được sắp xếp theo thứ tự giảm dần mức độ liên quan (vị trí đầu tiên là hạng `1`).
+Adapter tự kiểm tra tính hữu hạn của `score`, kiểm tra trùng cặp `(query_id, candidate_id)` và sắp xếp theo `(-score, int(candidate_id))` để sinh `rank`.
 
-## 3. Ràng buộc bắt buộc trước khi gửi cho D
-1. **Kiểu ID**: `query_id` và `candidate_id` không rỗng; không trùng `candidate_id` trong cùng một `query_id`.
-2. **Tập ứng viên**: Nêu rõ file xuất theo **30 ứng viên có nhãn** (`easy`) hay **100 ứng viên toàn pool** (`hard`). Khi chạy RRF, hai mô hình thành phần nên xuất trên cùng tập ứng viên (nếu lệch 30 vs 100, `fusion.py` sẽ tự động lấy phần giao trước khi tính hạng).
-3. **Kiểm tra nhanh trước khi tạo PR**:
-```bash
-python -c "from pathlib import Path; from src.rrf.schema import load_rankings, load_split_ids, validate_rankings; r = load_rankings(Path('PATH_TO_FILE')); q = load_split_ids(Path('splits/lecard_split_seed42.json'), 'dev'); validate_rankings(r, q); print('OK:', len(r))"
+### Định dạng 3: JSON (chuẩn LEAD)
+Hỗ trợ cả `{ "qid": ["cid1", "cid2", ...] }` và `{ "qid": {"cid1": 0.91, "cid2": 0.85} }`.
+
+## 3. Đầu ra của RRF & Chấm điểm chính thức
+
+`scripts/run_rrf_eval.py` xuất `ranking.csv` (4 cột full precision) + `metadata.json` vào `results/rrf/<exp>/<split>/<mode>/`, cho phép chấm kiểm chứng trực tiếp bằng evaluator chính thức của Thành viên A:
+
+```powershell
+python scripts/evaluate.py `
+  --run-dir results/rrf/bm25_keller/dev16/easy `
+  --subset dev `
+  --manifest splits/lecard_candidate_pools.json
 ```

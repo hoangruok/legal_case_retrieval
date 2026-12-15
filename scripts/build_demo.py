@@ -1,4 +1,4 @@
-"""Generate a self-contained static HTML demo comparing BM25, Neural, and RRF."""
+"""Generate a self-contained static HTML demo and JSON payload for BM25, Neural, and RRF."""
 
 from __future__ import annotations
 
@@ -11,14 +11,38 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from src.rrf.metrics import evaluate_per_query, evaluate_rankings
 from src.rrf.schema import LabelMap, RankingMap, load_labels, load_rankings, normalize_id
 
+CASE_STUDY_NOTES: dict[str, str] = {
+    "3862": (
+        "Ca điển hình RRF thắng (+0.0361 NDCG@10): Vụ án đa tội danh dài 655 ký tự "
+        "(giam giữ trái phép và cướp tài sản). Đồng thuận giữa BM25 và KELLER đẩy các "
+        "án lệ mang đủ cả hai hành vi lên đầu bảng."
+    ),
+    "25": (
+        "Ca BM25 bổ trợ mạnh (+0.0271 NDCG@10): Truy vấn ngắn (196 ký tự), nêu rõ "
+        "chức danh đặc thù (Bí thư chi bộ thôn) và số tiền nhận hối lộ 339.000 tệ. "
+        "BM25 đạt 1.0000 giúp sửa lỗi khái quát hóa giữa hai tội danh hối lộ của KELLER."
+    ),
+    "1355": (
+        "Ca điển hình RRF thua (-0.1409 NDCG@10): Truy vấn lừa đảo tiền thuê ki-ốt "
+        "đường sắt chứa nhiều từ khóa hành chính (phân cục đường sắt, nghỉ hưu). "
+        "BM25 bị nhiễu từ vựng (0.3482) nên kéo tụt kết quả đúng của KELLER (0.6508)."
+    ),
+    "4852": (
+        "Ca BM25 nhiễu bối cảnh (-0.0668 NDCG@10): Truy vấn hủy hoại tài sản có phần "
+        "lịch sử giao khoán đất từ năm 1985. BM25 khớp nhầm sang tranh chấp dân sự, "
+        "trong khi sub-facts của KELLER lọc đúng hành vi phá hoại."
+    ),
+}
 
-def _load_query_texts(query_path: Path | None) -> dict[str, str]:
+
+def _load_query_meta(query_path: Path | None) -> dict[str, dict[str, object]]:
     if query_path is None or not query_path.exists():
         return {}
-    texts: dict[str, str] = {}
-    raw_text = query_path.read_text(encoding="utf-8").strip()
+    meta: dict[str, dict[str, object]] = {}
+    raw_text = query_path.read_text(encoding="utf-8-sig").strip()
     if not raw_text:
         return {}
     if raw_text.startswith("["):
@@ -26,9 +50,20 @@ def _load_query_texts(query_path: Path | None) -> dict[str, str]:
     else:
         rows = [json.loads(line) for line in raw_text.splitlines() if line.strip()]
     for row in rows:
-        qid = normalize_id(row.get("ridx") or row.get("query_id") or row.get("id"))
-        texts[qid] = str(row.get("q") or row.get("q_short") or row.get("text") or "")
-    return texts
+        raw_qid = row.get("ridx")
+        if raw_qid is None:
+            raw_qid = row.get("query_id")
+        if raw_qid is None:
+            raw_qid = row.get("id")
+        qid = normalize_id(raw_qid)
+        crimes = row.get("crime") or []
+        if isinstance(crimes, str):
+            crimes = [crimes]
+        meta[qid] = {
+            "text": str(row.get("q") or row.get("q_short") or row.get("text") or ""),
+            "crime": [str(c) for c in crimes],
+        }
+    return meta
 
 
 def build_demo_payload(
@@ -36,15 +71,61 @@ def build_demo_payload(
     neural: RankingMap,
     rrf: RankingMap,
     labels: LabelMap | None = None,
-    query_texts: dict[str, str] | None = None,
+    query_meta: dict[str, dict[str, object]] | None = None,
+    neural_name: str = "Neural",
+    rrf_label: str = "RRF",
     top_k: int = 10,
 ) -> dict[str, object]:
-    """Build JSON payload consumed by the static HTML demo."""
+    """Build JSON payload consumed by both the static HTML demo and Streamlit app."""
     common_qids = [qid for qid in rrf.keys() if qid in bm25 and qid in neural]
-    queries_payload: list[dict[str, object]] = []
     label_map = labels or {}
-    qtext_map = query_texts or {}
+    qmeta_map = query_meta or {}
 
+    summary_metrics: dict[str, dict[str, float]] | None = None
+    pq_bm25_map = {}
+    pq_neural_map = {}
+    pq_rrf_map = {}
+
+    if label_map and all(qid in label_map for qid in common_qids) and common_qids:
+        b_sum = evaluate_rankings(bm25, label_map, method="BM25", query_ids=common_qids, mode="easy")
+        n_sum = evaluate_rankings(
+            neural, label_map, method=neural_name, query_ids=common_qids, mode="easy"
+        )
+        r_sum = evaluate_rankings(
+            rrf, label_map, method=rrf_label, query_ids=common_qids, mode="easy"
+        )
+        summary_metrics = {
+            "bm25": {
+                "ndcg@10": round(b_sum.ndcg_10, 4),
+                "ndcg@30": round(b_sum.ndcg_30, 4),
+                "map": round(b_sum.map_score, 4),
+                "p@5": round(b_sum.p_5, 4),
+            },
+            "neural": {
+                "ndcg@10": round(n_sum.ndcg_10, 4),
+                "ndcg@30": round(n_sum.ndcg_30, 4),
+                "map": round(n_sum.map_score, 4),
+                "p@5": round(n_sum.p_5, 4),
+            },
+            "rrf": {
+                "ndcg@10": round(r_sum.ndcg_10, 4),
+                "ndcg@30": round(r_sum.ndcg_30, 4),
+                "map": round(r_sum.map_score, 4),
+                "p@5": round(r_sum.p_5, 4),
+            },
+        }
+        pq_bm25_map = {
+            m.query_id: m for m in evaluate_per_query(bm25, label_map, query_ids=common_qids, mode="easy")
+        }
+        pq_neural_map = {
+            m.query_id: m
+            for m in evaluate_per_query(neural, label_map, query_ids=common_qids, mode="easy")
+        }
+        pq_rrf_map = {
+            m.query_id: m for m in evaluate_per_query(rrf, label_map, query_ids=common_qids, mode="easy")
+        }
+
+    queries_payload: list[dict[str, object]] = []
     for qid in common_qids:
         bm25_rank_of = {item.candidate_id: item.rank for item in bm25[qid]}
         neural_rank_of = {item.candidate_id: item.rank for item in neural[qid]}
@@ -69,22 +150,58 @@ def build_demo_payload(
                 rows.append(row)
             return rows
 
+        q_metrics = None
+        outcome = "all"
+        if qid in pq_rrf_map:
+            b_m = pq_bm25_map[qid]
+            n_m = pq_neural_map[qid]
+            r_m = pq_rrf_map[qid]
+            delta = round(r_m.ndcg_10 - n_m.ndcg_10, 6)
+            if delta > 1e-6:
+                outcome = "win"
+            elif delta < -1e-6:
+                outcome = "loss"
+            else:
+                outcome = "tie"
+            q_metrics = {
+                "bm25_ndcg10": round(b_m.ndcg_10, 4),
+                "neural_ndcg10": round(n_m.ndcg_10, 4),
+                "rrf_ndcg10": round(r_m.ndcg_10, 4),
+                "delta_vs_neural": round(delta, 4),
+                "bm25_map": round(b_m.map_score, 4),
+                "neural_map": round(n_m.map_score, 4),
+                "rrf_map": round(r_m.map_score, 4),
+            }
+
+        info = qmeta_map.get(qid, {})
         queries_payload.append(
             {
                 "query_id": qid,
-                "text": qtext_map.get(qid, "(Chưa nạp nội dung văn bản query.json)"),
+                "crime": info.get("crime", []),
+                "text": info.get("text", "(Chưa nạp nội dung văn bản query.json)"),
+                "analysis_note": CASE_STUDY_NOTES.get(qid, ""),
+                "outcome": outcome,
+                "metrics": q_metrics,
                 "bm25": _serialize(bm25[qid], "bm25"),
                 "neural": _serialize(neural[qid], "neural"),
                 "rrf": _serialize(rrf[qid], "rrf"),
             }
         )
 
-    return {"top_k": top_k, "queries": queries_payload}
+    return {
+        "neural_name": neural_name,
+        "rrf_label": rrf_label,
+        "top_k": top_k,
+        "query_count": len(queries_payload),
+        "summary_metrics": summary_metrics,
+        "queries": queries_payload,
+    }
 
 
 def render_demo_html(payload: dict[str, object], neural_name: str = "Neural") -> str:
     """Render a zero-dependency standalone HTML page."""
     data_json = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
+    rrf_label = str(payload.get("rrf_label", "RRF"))
     return f"""<!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -98,11 +215,18 @@ def render_demo_html(payload: dict[str, object], neural_name: str = "Neural") ->
       --rel3: #1a7f37; --rel2: #0969da; --rel1: #9a6700; --rel0: #6e7781;
     }}
     body {{ font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 24px; }}
-    .container {{ max-width: 1200px; margin: 0 auto; }}
+    .container {{ max-width: 1240px; margin: 0 auto; }}
     .header {{ display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }}
+    .controls {{ display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }}
     select {{ padding: 8px 12px; font-size: 14px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); }}
-    .query-box {{ background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 20px; line-height: 1.5; }}
-    .grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }}
+    .summary-table {{ width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 16px; overflow: hidden; font-size: 13px; }}
+    .summary-table th, .summary-table td {{ padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: center; }}
+    .summary-table th:first-child, .summary-table td:first-child {{ text-align: left; font-weight: 600; }}
+    .query-box {{ background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 16px; line-height: 1.55; }}
+    .crime-tag {{ display: inline-block; padding: 2px 8px; border-radius: 6px; background: #ddf4ff; color: #0969da; font-size: 12px; font-weight: 600; margin-left: 6px; }}
+    .note-box {{ margin-top: 10px; padding: 10px 12px; background: #f6f8fa; border-left: 3px solid var(--accent); font-size: 13px; color: var(--text); }}
+    .q-metrics {{ display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #eaeef2; font-size: 13px; color: var(--muted); }}
+    .grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; }}
     .col {{ background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }}
     .col h3 {{ margin: 0 0 12px; font-size: 16px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }}
     .item {{ display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px dashed #eaeef2; font-size: 13px; }}
@@ -120,32 +244,54 @@ def render_demo_html(payload: dict[str, object], neural_name: str = "Neural") ->
     <div class="header">
       <div>
         <h2 style="margin:0;">Legal Case Retrieval — RRF Comparison Demo</h2>
-        <div style="color:var(--muted);font-size:13px;">So sánh Top-K giữa BM25, {neural_name} và Reciprocal Rank Fusion (RRF)</div>
+        <div style="color:var(--muted);font-size:13px;">So sánh Top-{payload["top_k"]} giữa BM25, {neural_name} và {rrf_label} ({payload["query_count"]} truy vấn)</div>
       </div>
-      <div>
-        <label for="qselect"><strong>Chọn Query ID:</strong> </label>
+      <div class="controls">
+        <label for="fselect"><strong>Lọc kết quả:</strong></label>
+        <select id="fselect">
+          <option value="all">Tất cả truy vấn</option>
+          <option value="case">Ca phân tích tiêu biểu (Case Study)</option>
+          <option value="win">RRF cải thiện NDCG@10</option>
+          <option value="tie">Hòa NDCG@10</option>
+          <option value="loss">RRF giảm NDCG@10</option>
+        </select>
+        <label for="qselect"><strong>Query ID:</strong></label>
         <select id="qselect"></select>
       </div>
     </div>
+    <div id="summary-container"></div>
     <div class="query-box">
-      <strong>Nội dung truy vấn:</strong>
+      <div><strong>Nội dung truy vấn:</strong><span id="qcrime"></span></div>
       <p id="qtext" style="margin:8px 0 0;white-space:pre-wrap;"></p>
+      <div id="qnote"></div>
+      <div id="qmetrics" class="q-metrics"></div>
     </div>
     <div class="grid">
       <div class="col"><h3>BM25</h3><div id="col-bm25"></div></div>
       <div class="col"><h3>{neural_name}</h3><div id="col-neural"></div></div>
-      <div class="col"><h3>RRF (Kết hợp)</h3><div id="col-rrf"></div></div>
+      <div class="col"><h3>{rrf_label}</h3><div id="col-rrf"></div></div>
     </div>
   </div>
   <script>
     const PAYLOAD = {data_json};
-    const select = document.getElementById("qselect");
-    PAYLOAD.queries.forEach((q, idx) => {{
-      const opt = document.createElement("option");
-      opt.value = idx;
-      opt.textContent = "Query " + q.query_id;
-      select.appendChild(opt);
-    }});
+    const filterEl = document.getElementById("fselect");
+    const selectEl = document.getElementById("qselect");
+
+    function renderSummary() {{
+      const sm = PAYLOAD.summary_metrics;
+      if (!sm) return;
+      document.getElementById("summary-container").innerHTML = `
+        <table class="summary-table">
+          <thead>
+            <tr><th>Phương pháp</th><th>NDCG@10</th><th>NDCG@30</th><th>MAP</th><th>P@5</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>BM25</td><td>${{sm.bm25["ndcg@10"].toFixed(4)}}</td><td>${{sm.bm25["ndcg@30"].toFixed(4)}}</td><td>${{sm.bm25.map.toFixed(4)}}</td><td>${{sm.bm25["p@5"].toFixed(4)}}</td></tr>
+            <tr><td>${{PAYLOAD.neural_name}}</td><td>${{sm.neural["ndcg@10"].toFixed(4)}}</td><td>${{sm.neural["ndcg@30"].toFixed(4)}}</td><td>${{sm.neural.map.toFixed(4)}}</td><td>${{sm.neural["p@5"].toFixed(4)}}</td></tr>
+            <tr><td>${{PAYLOAD.rrf_label}}</td><td>${{sm.rrf["ndcg@10"].toFixed(4)}}</td><td>${{sm.rrf["ndcg@30"].toFixed(4)}}</td><td>${{sm.rrf.map.toFixed(4)}}</td><td>${{sm.rrf["p@5"].toFixed(4)}}</td></tr>
+          </tbody>
+        </table>`;
+    }}
 
     function badge(label) {{
       if (label === null || label === undefined) return '<span class="badge rel-none">N/A</span>';
@@ -170,17 +316,54 @@ def render_demo_html(payload: dict[str, object], neural_name: str = "Neural") ->
       }}).join("");
     }}
 
+    let visibleQueries = PAYLOAD.queries;
+
+    function populateSelect() {{
+      const mode = filterEl.value;
+      if (mode === "all") {{
+        visibleQueries = PAYLOAD.queries;
+      }} else if (mode === "case") {{
+        visibleQueries = PAYLOAD.queries.filter(q => Boolean(q.analysis_note));
+      }} else {{
+        visibleQueries = PAYLOAD.queries.filter(q => q.outcome === mode);
+      }}
+      selectEl.innerHTML = "";
+      visibleQueries.forEach((q, idx) => {{
+        const opt = document.createElement("option");
+        opt.value = idx;
+        const suffix = q.metrics ? ` (Δ=${{q.metrics.delta_vs_neural >= 0 ? "+" : ""}}${{q.metrics.delta_vs_neural.toFixed(4)}})` : "";
+        opt.textContent = "Query " + q.query_id + suffix;
+        selectEl.appendChild(opt);
+      }});
+      if (visibleQueries.length > 0) render(0);
+    }}
+
     function render(idx) {{
-      const q = PAYLOAD.queries[idx];
+      const q = visibleQueries[idx];
       if (!q) return;
+      document.getElementById("qcrime").innerHTML = (q.crime || []).map(c => `<span class="crime-tag">${{c}}</span>`).join("");
       document.getElementById("qtext").textContent = q.text;
+      document.getElementById("qnote").innerHTML = q.analysis_note
+        ? `<div class="note-box"><strong>Phân tích NLP/LLM:</strong> ${{q.analysis_note}}</div>`
+        : "";
+      const qm = document.getElementById("qmetrics");
+      if (q.metrics) {{
+        const sign = q.metrics.delta_vs_neural >= 0 ? "+" : "";
+        qm.innerHTML = `
+          <span><strong>NDCG@10:</strong> BM25=${{q.metrics.bm25_ndcg10.toFixed(4)}} | ${{PAYLOAD.neural_name}}=${{q.metrics.neural_ndcg10.toFixed(4)}} | RRF=${{q.metrics.rrf_ndcg10.toFixed(4)}} (${{sign}}${{q.metrics.delta_vs_neural.toFixed(4)}})</span>
+          <span><strong>MAP:</strong> BM25=${{q.metrics.bm25_map.toFixed(4)}} | ${{PAYLOAD.neural_name}}=${{q.metrics.neural_map.toFixed(4)}} | RRF=${{q.metrics.rrf_map.toFixed(4)}}</span>`;
+      }} else {{
+        qm.innerHTML = "";
+      }}
       renderList("col-bm25", q.bm25, false);
       renderList("col-neural", q.neural, false);
       renderList("col-rrf", q.rrf, true);
     }}
 
-    select.addEventListener("change", e => render(Number(e.target.value)));
-    if (PAYLOAD.queries.length > 0) render(0);
+    filterEl.addEventListener("change", populateSelect);
+    selectEl.addEventListener("change", e => render(Number(e.target.value)));
+    renderSummary();
+    populateSelect();
   </script>
 </body>
 </html>
@@ -188,15 +371,22 @@ def render_demo_html(payload: dict[str, object], neural_name: str = "Neural") ->
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Build static HTML demo for RRF results.")
+    parser = argparse.ArgumentParser(description="Build static HTML demo and JSON payload for RRF.")
     parser.add_argument("--bm25", type=Path, required=True)
     parser.add_argument("--neural", type=Path, required=True)
     parser.add_argument("--rrf", type=Path, required=True)
     parser.add_argument("--labels", type=Path, default=None)
     parser.add_argument("--queries", type=Path, default=None)
-    parser.add_argument("--neural-name", type=str, default="Neural")
+    parser.add_argument("--neural-name", type=str, default="KELLER")
+    parser.add_argument("--rrf-label", type=str, default="RRF (k=60, alpha=0.25)")
     parser.add_argument("--top-k", type=int, default=10)
     parser.add_argument("--out", type=Path, default=ROOT / "demo" / "index.html")
+    parser.add_argument(
+        "--out-json",
+        type=Path,
+        default=None,
+        help="Optional path to save demo_data.json for Streamlit app",
+    )
     return parser.parse_args(argv)
 
 
@@ -206,13 +396,26 @@ def main(argv: list[str] | None = None) -> int:
     neural = load_rankings(args.neural)
     rrf = load_rankings(args.rrf)
     labels = load_labels(args.labels) if args.labels and args.labels.exists() else None
-    qtexts = _load_query_texts(args.queries)
+    qmeta = _load_query_meta(args.queries)
 
-    payload = build_demo_payload(bm25, neural, rrf, labels=labels, query_texts=qtexts, top_k=args.top_k)
+    payload = build_demo_payload(
+        bm25,
+        neural,
+        rrf,
+        labels=labels,
+        query_meta=qmeta,
+        neural_name=args.neural_name,
+        rrf_label=args.rrf_label,
+        top_k=args.top_k,
+    )
     html = render_demo_html(payload, neural_name=args.neural_name)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(html, encoding="utf-8")
-    print(f"Generated demo at {args.out} ({len(payload['queries'])} queries)")
+
+    json_out = args.out_json or (args.out.parent / "demo_data.json")
+    json_out.parent.mkdir(parents=True, exist_ok=True)
+    json_out.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"Generated demo at {args.out} and {json_out} ({len(payload['queries'])} queries)")
     return 0
 
 
