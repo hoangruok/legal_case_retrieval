@@ -2,10 +2,12 @@ import json
 from pathlib import Path
 
 from scripts.evaluate import read_csv, read_json
+from scripts.lecard import load_lecard
 
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data/LeCaRD"
+TRANSLATIONS = DATA / "vi/translations.json"
 SPLITS = {"Test27": "test27", "Dev16": "dev16"}
 MAIN_METHOD = "RRF LEAD+KELLER (chọn trọng số)"
 PAIR_METHOD = "RRF BM25+KELLER"
@@ -36,6 +38,10 @@ BANNER = (
     "Demo chỉ đọc ranking đã tính sẵn trong thư mục results/ (chế độ easy). "
     "Demo không chạy mô hình và không nhận truy vấn mới. "
     "Văn bản truy vấn và nhãn được đọc từ data/LeCaRD trên máy nếu có."
+)
+TRANSLATION_NOTE = (
+    "Bản dịch tiếng Việt là bản dịch máy làm sẵn, chỉ để tham khảo; văn bản gốc tiếng Trung là căn cứ. "
+    "Chỉ có cho 27 truy vấn Test27 (Dev16 chưa dịch), và mỗi candidate chỉ dịch đoạn đầu."
 )
 GLOSSARY = """
 - **Nhãn**: mức liên quan LeCaRD gán cho mỗi candidate, từ 0 (không liên quan) đến 3 (liên quan nhất).
@@ -92,6 +98,43 @@ def load_local_data(data_dir: Path):
     label_path = data_dir / "label/label_top30_dict.json"
     labels = read_json(label_path) if label_path.is_file() else {}
     return texts, labels
+
+
+def load_candidate_texts(data_dir: Path):
+    required = (data_dir / "query/query.json", data_dir / "label/label_top30_dict.json")
+    if not all(path.is_file() for path in required) or not (data_dir / "candidates").is_dir():
+        return {}
+    data = load_lecard(data_dir)
+    return {
+        qid: {cid: candidate.text for cid, candidate in candidates.items()}
+        for qid, candidates in data.candidates.items()
+    }
+
+
+def load_translations(path: Path):
+    if not path.is_file():
+        return {}
+    return read_json(path).get("queries", {})
+
+
+def translation_title(entry) -> str:
+    source, total = (f"{entry[key]:,}".replace(",", ".") for key in ("source_chars", "total_chars"))
+    return f"Bản dịch đoạn đầu ({source}/{total} ký tự gốc)"
+
+
+def candidate_options(methods, names, qid: str, k: int = 10):
+    best = {}
+    for name in names:
+        for rank, cid in enumerate(methods[name]["ranking"][qid][:k], start=1):
+            best[cid] = min(best.get(cid, rank), rank)
+    return sorted(best, key=lambda cid: (best[cid], int(cid)))
+
+
+def candidate_label(methods, names, qid: str, cid: str, labels) -> str:
+    ranks = " · ".join(
+        f"{name} #{methods[name]['ranking'][qid].index(cid) + 1}" for name in names
+    )
+    return f"{candidate_text(cid, labels.get(qid, {}))}  |  {ranks}"
 
 
 def number_text(value: float, digits: int | None = None) -> str:
@@ -188,6 +231,7 @@ def main() -> None:
         st.error("Không tìm thấy kết quả trong results/. Chạy các lệnh trong docs/rrf.md trước.")
         return
     texts, labels = load_local_data(DATA)
+    translations = load_translations(TRANSLATIONS)
 
     st.subheader("Các phương pháp")
     st.dataframe(method_rows(methods), hide_index=True)
@@ -231,10 +275,16 @@ def main() -> None:
     )
 
     st.subheader(f"Truy vấn {qid}")
+    query_translation = translations.get(qid, {})
     if texts.get(qid):
         st.write(texts[qid])
     else:
         st.caption("Không có văn bản truy vấn trên máy này (cần data/LeCaRD/query/query.json).")
+    if query_translation:
+        st.markdown(f"**Bản dịch tiếng Việt:** {query_translation['query_vi']}")
+        st.caption(TRANSLATION_NOTE)
+    elif translations:
+        st.caption("Chưa có bản dịch tiếng Việt cho truy vấn này. " + TRANSLATION_NOTE)
     if not labels:
         st.caption("Không có file nhãn trên máy này; nhãn để trống.")
     st.dataframe(
@@ -249,6 +299,43 @@ def main() -> None:
     for tab, name in zip(st.tabs(chosen), chosen):
         with tab:
             st.dataframe(top_rows(methods, name, qid, labels), hide_index=True)
+
+    st.subheader("Đọc nội dung candidate để kiểm chứng")
+
+    @st.cache_resource(show_spinner="Đang đọc văn bản candidate từ data/LeCaRD...")
+    def cached_candidate_texts():
+        return load_candidate_texts(DATA)
+
+    candidate_texts = cached_candidate_texts().get(qid, {})
+    if not candidate_texts:
+        st.caption("Không có văn bản candidate trên máy này (cần data/LeCaRD/candidates).")
+        return
+    st.caption(
+        "Danh sách gồm mọi candidate nằm trong top 10 của ít nhất một phương pháp đang hiển thị, "
+        "xếp theo hạng tốt nhất. Số sau dấu # là hạng ở từng phương pháp."
+    )
+    cid = st.selectbox(
+        "Candidate", candidate_options(methods, chosen, qid),
+        format_func=lambda value: candidate_label(methods, chosen, qid, value, labels),
+    )
+    left, right = st.columns([1, 2])
+    with left:
+        st.markdown(f"**Truy vấn {qid}**")
+        st.write(texts.get(qid, "Không có văn bản truy vấn trên máy này."))
+        if query_translation:
+            st.markdown("**Bản dịch tiếng Việt**")
+            st.write(query_translation["query_vi"])
+    with right:
+        text = candidate_texts.get(cid, "")
+        st.markdown(f"**Candidate {candidate_text(cid, labels.get(qid, {}))}**, {len(text):,} ký tự")
+        candidate_translation = query_translation.get("candidates", {}).get(cid)
+        if candidate_translation:
+            st.markdown(f"**{translation_title(candidate_translation)}**")
+            st.info(candidate_translation["vi"])
+        elif translations:
+            st.caption("Chưa có bản dịch cho candidate này.")
+        st.text_area("Nội dung vụ án (trường ajjbqk)", text, height=450, disabled=True,
+                     key=f"candidate_{qid}_{cid}")
 
 
 if __name__ == "__main__":

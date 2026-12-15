@@ -14,13 +14,18 @@ from scripts.rrf_demo import (
     METHODS,
     PAIR_METHOD,
     ROOT,
+    candidate_label,
+    candidate_options,
+    load_candidate_texts,
     load_local_data,
     load_methods,
+    load_translations,
     method_rows,
     outcome,
     query_groups,
     top_rows,
     top_table,
+    translation_title,
     weight_text,
 )
 from scripts.rrf import (
@@ -270,6 +275,22 @@ class DemoTests(unittest.TestCase):
     def test_missing_local_data_is_optional(self):
         with tempfile.TemporaryDirectory() as directory:
             self.assertEqual(load_local_data(Path(directory)), ({}, {}))
+            self.assertEqual(load_candidate_texts(Path(directory)), {})
+            self.assertEqual(load_translations(Path(directory) / "vi/translations.json"), {})
+
+    def test_translation_title_shows_excerpt_share(self):
+        entry = {"vi": "x", "source_chars": 400, "total_chars": 37152}
+        self.assertEqual(translation_title(entry), "Bản dịch đoạn đầu (400/37.152 ký tự gốc)")
+
+    def test_candidate_options_cover_top10_by_best_rank(self):
+        methods = load_methods(ROOT, "test27")
+        names = ["BM25", "KELLER"]
+        options = candidate_options(methods, names, "3862")
+        expected = set(methods["BM25"]["ranking"]["3862"][:10]) | set(methods["KELLER"]["ranking"]["3862"][:10])
+        self.assertEqual(set(options), expected)
+        self.assertEqual(options[:2], ["6310", "21690"])
+        self.assertEqual(candidate_label(methods, names, "3862", "6310", {"3862": {"6310": 3}}),
+                         "6310 (nhãn 3)  |  BM25 #4 · KELLER #1")
 
 
 if __name__ == "__main__":

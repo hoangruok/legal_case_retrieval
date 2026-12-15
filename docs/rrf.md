@@ -207,7 +207,10 @@ Kết quả lưu trong `results/rrf/significance/`.
 
 - chọn Test27 hoặc Dev16 và các phương pháp cần so; bảng đầu trang ghi trọng số và cách tạo của từng phương pháp;
 - chọn hai phương pháp A và B, rồi lọc query theo nhóm: tất cả, năm ví dụ trong [phân tích lỗi](experiments/RRF_phan_tich_loi.md), hoặc A cao hơn / bằng / thấp hơn B theo NDCG@10 của từng query;
-- xem metric từng query, bảng top 10 đặt cạnh nhau của các phương pháp kèm nhãn, và hạng của từng candidate ở BM25, LEAD và KELLER.
+- xem metric từng query, bảng top 10 đặt cạnh nhau của các phương pháp kèm nhãn, và hạng của từng candidate ở BM25, LEAD và KELLER;
+- đọc toàn văn trường `ajjbqk` của mọi candidate nằm trong top 10 của ít nhất một phương pháp đang hiện, đặt cạnh văn bản query để tự kiểm chứng nhãn và thứ hạng.
+
+Với cả 27 query Test27, demo hiện thêm bản dịch tiếng Việt của toàn văn query và của đoạn đầu mỗi candidate trong danh sách trên: khoảng 400 ký tự đầu, cắt ở dấu "。" (537 cặp query–candidate). Dev16 chưa có bản dịch. Bản dịch là bản dịch máy làm sẵn, chỉ để tham khảo; văn bản gốc tiếng Trung vẫn là căn cứ. File bản dịch nằm ở `data/LeCaRD/vi/translations.json`, chứa nội dung dữ liệu nên không đưa lên Git. Thiếu file thì demo vẫn chạy, chỉ không có phần dịch. Candidate chỉ lọt top 10 khi chọn phương pháp ngoài bộ mặc định sẽ chưa có bản dịch.
 
 Trong demo, dòng chính có tên "RRF LEAD+KELLER (chọn trọng số)"; bản RRF BM25+KELLER là bản α = 0,25. Mặc định demo hiện BM25, LEAD, KELLER và hai bản này, rồi so dòng chính với KELLER.
 
