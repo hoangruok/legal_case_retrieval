@@ -1,0 +1,17 @@
+{
+  "checkpoint_model_sha256": "66a4864cc29e66cd98d02299d3d41488faf80b8bf32ccbf040f300c087e3de94",
+  "test_scores_sha256": "a2e356de4beaade0db577ccc6dd3567ea8ac015d906a762ea4326131d9619618",
+  "sample_sha256": "1ff1b40c6bf60eb1dcae08fac294c313d096799f72879d96b4a4f23327645a62",
+  "sample_metadata_sha256": "71e355ed5a777eb4d209e49382d5f3b30fff137037947e9c09ee7f7ae55011fa",
+  "extra_scores_sha256": "8c240206372f546ca7d2383c5236a4a3cad9fd75a43338c96ddfdef6997c6862",
+  "combined_scores_sha256": "cb5c109f00b7e6cd725d9405830aee04aa224dee36f62b764ce99b36f90902a3",
+  "torch_version": "2.11.0+cu130",
+  "transformers_version": "4.50.3",
+  "gpu": "Tesla T4",
+  "seconds": 126.89,
+  "caveats": [
+    "BM25 and exact sample reconstructed",
+    "sample conditioned on available subfacts",
+    "unjudged documents assumed relevance 0 for evaluation, not human-labeled negatives"
+  ]
+}

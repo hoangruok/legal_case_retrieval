@@ -1,0 +1,33 @@
+{
+  "checkpoint_model_sha256": "66a4864cc29e66cd98d02299d3d41488faf80b8bf32ccbf040f300c087e3de94",
+  "manifest_lf_sha256": "814088bffb716f05166077a6ccd9115994d3b8bb132a9ae672e71eff1595e189",
+  "train_query_sha256": "ea4d19468c02bcde0f3c4275de30aa655582854bd826e8ff4dd781bfc62cc801",
+  "test_query_sha256": "fc660ce7af6ffd17635cb51c084a559c0391fcd53278bdf2b4a138baeb7ebbcb",
+  "labels_sha256": "b6b98c268b587163daf52e1bbcc1d7a3f45ce3c9388102ba3662346b36a225ce",
+  "candidate_tar_sha256": "6b80d09fc09b4af688ea36697252cf1bb1af0b3281422f5ae78a0899dfb010b6",
+  "train_file_queries": 640,
+  "test_file_queries": 160,
+  "train_test_query_id_overlap": 0,
+  "selected_train_queries": 574,
+  "validation_queries": 64,
+  "selected_train_test_id_overlap": 0,
+  "validation_test_id_overlap": 0,
+  "test_query_exact_matches_selected_train": 0,
+  "test_query_subfacts_exact_matches_selected_train": 0,
+  "train_positive_pairs": 7682,
+  "train_positive_document_ids": 7383,
+  "test_labeled_pairs": 4795,
+  "test_labeled_document_ids": 4655,
+  "shared_document_ids": 333,
+  "test_pairs_using_shared_document": 372,
+  "test_queries_with_shared_document": 115,
+  "different_document_ids_with_same_fact": 0,
+  "test_queries_matching_train_candidate_fact": 0,
+  "test_documents_matching_train_query_fact": 0,
+  "normalization": "NFKC and remove whitespace; exact matches only",
+  "not_checked": [
+    "Near duplicates",
+    "Prior SAILER pretraining",
+    "Semantic overlap"
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "query_id": "3342",
+  "corpus_documents": 9088,
+  "candidate_pairs": 10718,
+  "existing_labeled_candidates": 30,
+  "bm25_window": [
+    100,
+    150
+  ],
+  "unjudged_in_window": 51,
+  "unjudged_with_valid_subfacts": 37,
+  "unconditioned_missing_subfacts": 2,
+  "cached_sample_count": 10,
+  "seed": 42,
+  "bm25": {
+    "k1": 1.2,
+    "b": 0.75,
+    "implementation": "group okapi_log1p_idf",
+    "query_field": "q",
+    "candidate_field": "ajjbqk",
+    "tokenizer": {
+      "name": "jieba",
+      "normalization": "NFKC_lower",
+      "filter": "at_least_one_alphanumeric_character",
+      "version": "0.42.1",
+      "dictionary_sha256": "7197c3211ddd98962b036cdf40324d1ea2bfaa12bd028e68faa70111a88e12a8",
+      "hmm": false
+    },
+    "average_length": 3060.437940140845
+  },
+  "inputs_sha256": {
+    "queries": "09d6902077b54bc9102614be698c9e2ee490b152bc2190fca0f473a94436aa97",
+    "labels": "149a4ea67d47640a97c2ec282b7e216d75292365b5e44fc6ab8459c5c35c9b0c",
+    "doc_subfacts": "51f340664c5e3ae90b86703ca3743749877ccb8300950a796076ac9ad8870639",
+    "candidates1.zip": "18210ff9cdddbb04957ae28c3fc80d2b762ac73281026afae0dd5df603a71514",
+    "candidates2.zip": "ad96d44012b1aea83a7119e12e4d94830586fefd01daf2e4df229783a6be2a0a"
+  },
+  "outputs_sha256": {
+    "bm25_window.csv": "3f1cff921788a97739aeca3c9ec665ed492f6a0735459207df3a021ae1b41259",
+    "sample_unconditioned.csv": "1533c1efd7e385a1600eb028913fd68e410254d771c82d87378db4527d03a3ef",
+    "sample_cached.csv": "acdd8d06046b82008bbf361195ee547d95b48f559ed16b4ccd66c8a39a082d10"
+  },
+  "seconds": 104.44,
+  "notes": [
+    "BM25 and random selection reconstructed; author ranking not available.",
+    "Cached sample is conditioned on valid author subfacts.",
+    "Unjudged candidates are not verified negative labels."
+  ]
+}

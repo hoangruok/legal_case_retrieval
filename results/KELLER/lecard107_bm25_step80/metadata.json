@@ -1,0 +1,14 @@
+{
+  "author_commit": "a7cc63c022ba322ef113014e9d54f6f0c60d7654",
+  "checkpoint_sha256": "66a4864cc29e66cd98d02299d3d41488faf80b8bf32ccbf040f300c087e3de94",
+  "original_scores_sha256": "7732d3d7fce78f36da194456be2808fa3cb20a0d5ae57d1702e10db6db93d39c",
+  "sample_sha256": "acdd8d06046b82008bbf361195ee547d95b48f559ed16b4ccd66c8a39a082d10",
+  "pool_metadata_sha256": "ee84bbc8be185d61a74097a03ea8fd8d29dcadc0524c833dd2f796de6aa8d202",
+  "metric_code_sha256": "fc67f18b4a8f1e5a5f0441d0a7ef05d3dfa1d6ca147d6e2e6cbea9fcef22b5ba",
+  "extra_scores_sha256": "00a049b2d9f0f9987fea6fa3499bdb0bd7f502607a30b77480c3a491c830cbe8",
+  "combined_scores_sha256": "50ae18fa144eee2df4f8fe01f1fd779f43340102257860d40f358403c118c9b7",
+  "torch": "2.11.0+cu130",
+  "transformers": "4.50.3",
+  "gpu": "Tesla T4",
+  "seconds": 6.32
+}

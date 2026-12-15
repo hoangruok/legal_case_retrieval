@@ -1,0 +1,24 @@
+{
+  "query_count": 160,
+  "original_pairs": 4795,
+  "extra_pairs": 470,
+  "author_code_metrics": {
+    "MAP": 0.6697129353247797,
+    "MRR": 0.7555326825891153,
+    "P@1": 0.68125,
+    "P@3": 0.6062499999999998,
+    "NDCG@3": 0.8344877737229833,
+    "NDCG@5": 0.844925263470025,
+    "NDCG@10": 0.8629204639777088,
+    "NDCG@20": 0.8944531649138563,
+    "NDCG@30": 0.9201843069373117
+  },
+  "paper_positive_threshold_metrics": {
+    "NDCG@3": 0.8344877737229833,
+    "NDCG@5": 0.844925263470025,
+    "NDCG@10": 0.8629204639777088,
+    "MAP": 0.9145188207260331,
+    "P@3": 0.9395833333333334
+  },
+  "note": "Pool xấp xỉ: BM25 dựng lại; chọn trong candidate có cache; candidate chưa có nhãn được quy ước 0."
+}

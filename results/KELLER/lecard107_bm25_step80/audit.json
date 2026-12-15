@@ -1,0 +1,17 @@
+{
+  "queries": 107,
+  "original_pairs": 3228,
+  "extra_pairs": 10,
+  "total_pairs": 3238,
+  "checkpoint_sha256": "66a4864cc29e66cd98d02299d3d41488faf80b8bf32ccbf040f300c087e3de94",
+  "hash_checks_passed": true,
+  "candidate_pool_checks_passed": true,
+  "combined_scores_equal_original_plus_extra": true,
+  "max_absolute_metric_error": 4.440892098500626e-16,
+  "score_tie_query_ids": [],
+  "notes": [
+    "BM25 reconstructed on 9088 available candidate IDs; paper reports 9195 documents.",
+    "Sample conditioned on available author subfacts.",
+    "Unjudged candidates assigned relevance 0 for evaluation."
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "method": "LEAD",
+  "checkpoint": "dpr_biencoder.2",
+  "subset": "dev",
+  "evaluation_mode": "hard",
+  "query_ids": [
+    "5156",
+    "3805",
+    "883",
+    "10",
+    "4",
+    "6775",
+    "2387",
+    "-3859",
+    "4719",
+    "4829",
+    "5187",
+    "4873",
+    "5193",
+    "5",
+    "861",
+    "3817"
+  ],
+  "query_count": 16,
+  "split_sha256": "c09e8fdde525267713948eabecbe90e59e3e28f42448846856b6c354bee9d289",
+  "manifest_sha256": "da8e9c5dad08832e47ae731ef98e90f15d5f0633b45392221ca2b3069635d4cd",
+  "source_sha256": "a13a7558019d346ac696e998aa01980f422d61df31e085fc583c1e12e0ad1c49",
+  "score_type": "original_model_score",
+  "tie_break": "candidate_id_numeric_ascending"
+}
