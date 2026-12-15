@@ -1,5 +1,19 @@
 # Điểm LEAD trên LeCaRD
 
+## Đánh giá 107 query theo truy vấn rút gọn
+
+Lượt chạy [lead-paper-lecard107.ipynb](../../notebooks/LEAD/lead-paper-lecard107.ipynb) dùng `q_short` của 107 truy vấn LeCaRD và `ajjbqk` của candidate, checkpoint epoch 3 `dpr_biencoder.2`, giới hạn 512 token. Đây là lượt đối chiếu thiết lập truy vấn rút gọn với **Bảng 2** của paper; khác lượt Dev16/Test27 bên dưới dùng trường `q` và khác cấu hình huấn luyện, suy luận đầy đủ của paper.
+
+| File | Nội dung |
+| --- | --- |
+| [lecard107_metrics_qshort_epoch3.json](lecard107_metrics_qshort_epoch3.json) | Metric trung bình và theo query cho easy/hard |
+| [lecard107_scores_easy_qshort_epoch3.csv](lecard107_scores_easy_qshort_epoch3.csv) | 107 query, 3.228 cặp có nhãn |
+| [lecard107_scores_hard_qshort_epoch3.csv](lecard107_scores_hard_qshort_epoch3.csv) | 107 query, 10.718 cặp raw |
+
+Mỗi CSV có cột `query_id,candidate_id,score`. Đã kiểm tra không trùng cặp, mọi score hữu hạn, và score của từng cặp easy khớp với hard. Easy đạt P@5 **55,14%**, P@10 **48,88%**, MAP **61,15%**, NDCG@10 **85,77%**, NDCG@20 **89,16%**, NDCG@30 **93,47%**. [Bảng 2 của paper](https://aclanthology.org/2024.emnlp-main.402.pdf) báo lần lượt 56,3%, 49,6%, 63,5%, 87,3%, 89,9%, 94,5% cho LEAD trên LeCaRD truy vấn rút gọn. Các số đặt cạnh nhau để đối chiếu; lượt nhóm dùng checkpoint train ba epoch, batch tổng 8 và giới hạn 512 token.
+
+## Đánh giá theo split chung của nhóm
+
 Checkpoint được chọn trên Dev16 theo NDCG@10 easy là epoch 3 (`dpr_biencoder.2`). Bốn CSV dưới đây là điểm truy xuất gốc do notebook Kaggle [`mqh1510/notebook6710a0735d`](https://www.kaggle.com/code/mqh1510/notebook6710a0735d/output?scriptVersionId=382344693) xuất ra, cùng một checkpoint. Mỗi dòng có `query_id,candidate_id,score`; **score cao hơn được xếp trước**, đây không phải xác suất. Nếu hòa điểm, notebook xếp `candidate_id` số nhỏ hơn trước.
 
 | File | Query | Cặp | Pool |
