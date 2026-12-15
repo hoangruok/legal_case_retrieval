@@ -15,6 +15,17 @@ Checkpoint được chọn trên Dev16 theo NDCG@10 easy là epoch 3 (`dpr_bienc
 
 Notebook lấy truy vấn từ `LEAD/LeCaRD/data/query/query_simplify.json`, nhưng ép `datasets.lecard_short.question_attr=q`. Đối chiếu theo `ridx` với `LEAD/LeCaRD/data/query/query.json`: đủ 107/107 ID, **0 chuỗi `q` khác nhau**. Trường `q_short` là bản tóm tắt khác `q` và không dùng trong lần đánh giá này. Phía candidate dùng trường **`ajjbqk`** (tình tiết vụ án), theo `ctx_sources.lecard_short.fact_key` của mã LEAD. Manifest của nhóm cũng khai báo `query_field=q`, `candidate_field=ajjbqk`.
 
+## Metadata checkpoint và suy luận
+
+- Checkpoint: `dpr_biencoder.2` sau epoch 3, nguồn output notebook train `mqh1510/lead-train-kaggle` version 7; đường dẫn Kaggle lúc đánh giá: `/kaggle/working/checkpoints/lead_full_epoch2_1796892082/dpr_biencoder.2`.
+- Encoder nền: Lawformer; truy vấn `q`, văn bản candidate `ajjbqk`; `encoder.sequence_length=512` ở cả hai bước.
+- Notebook [lead-dev-checkpoint-selection.ipynb](../../notebooks/LEAD/lead-dev-checkpoint-selection.ipynb) tạo embedding candidate bằng `generate_dense_embeddings.py` (`batch_size=4`, một shard), sau đó chạy `dense_retriever.py` với `n_docs=500` cho từng query. Score CSV lấy trực tiếp từ trường `ctxs[].score` của kết quả truy xuất, trước khi lọc theo easy/hard.
+- Pool và thứ tự query theo [lecard_candidate_pools.json](../../splits/lecard_candidate_pools.json); checkpoint được chọn theo NDCG@10 easy Dev16. Cấu hình huấn luyện nằm trong [LEAD_kaggle_setup.md](../../docs/LEAD_kaggle_setup.md).
+
+## Lượt chạy thử 20 query trước Test27
+
+Lượt cũ dùng checkpoint epoch 1 và `--q test` của `LeCaRD/metrics.py`: chọn chỉ số 0, 5, ..., 95 trong 100 khóa đầu của `label_top30_dict.json`. Thứ tự 20 ID là `5156, 259, 1978, 3746, 1325, 4719, 3952, 5504, 2203, 6909, 3862, 6700, 6394, 4873, 6046, -743, 3, 8, 13, 18`. Đối chiếu split hiện tại: 11 train, 3 dev (`5156, 4719, 4873`) và 6 Test27 (`3746, 6909, 3862, 6700, 6046, 3`). Lượt này là kiểm tra sơ bộ pipeline; sự trùng Test27 cần được ghi trong báo cáo.
+
 ## Đối chiếu với paper
 
 | Nguồn và protocol | P@5 | P@10 | MAP | NDCG@10 | NDCG@20 | NDCG@30 |
