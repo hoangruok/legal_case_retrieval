@@ -1,2 +1,8 @@
 # Giữ nguyên byte để đối chiếu hash trong metadata.
 results/KELLER/test27_scores_step80.csv -text
+results/KELLER/dev16_easy_step80/** -text
+results/KELLER/test27_easy_step80/** -text
+results/evaluation/keller_dev16_easy_step80/** -text
+results/evaluation/keller_test27_easy_step80/** -text
+results/evaluation/rrf_*/** -text
+results/rrf/** -text

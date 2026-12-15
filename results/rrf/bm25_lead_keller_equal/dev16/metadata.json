@@ -1,0 +1,66 @@
+{
+  "method": "RRF",
+  "rrf_k": 60,
+  "weights": {
+    "BM25": 1.0,
+    "LEAD": 1.0,
+    "KELLER": 1.0
+  },
+  "weight_source": "equal",
+  "selection_sha256": null,
+  "runs": {
+    "BM25": {
+      "path": "results/bm25/train64/dev16/easy",
+      "ranking_sha256": "45687bcc074c0bda606c648187924360039e055543146f9996f8afd17c4535a7",
+      "method": "bm25_from_scratch",
+      "checkpoint": null
+    },
+    "LEAD": {
+      "path": "results/LEAD/dev16_easy_epoch3",
+      "ranking_sha256": "8bc5b11482c48ca165d37fd9e61669afbf39fb2b6eaa061eaeec6974ed37c787",
+      "method": "LEAD",
+      "checkpoint": "dpr_biencoder.2"
+    },
+    "KELLER": {
+      "path": "results/KELLER/dev16_easy_step80",
+      "ranking_sha256": "59625698a35dafb492e01e8dc9d51992c95e2cd08daa9cc59dd85b98ac155087",
+      "method": "KELLER",
+      "checkpoint": "step80"
+    }
+  },
+  "subset": "dev",
+  "evaluation_mode": "easy",
+  "query_ids": [
+    "5156",
+    "3805",
+    "883",
+    "10",
+    "4",
+    "6775",
+    "2387",
+    "-3859",
+    "4719",
+    "4829",
+    "5187",
+    "4873",
+    "5193",
+    "5",
+    "861",
+    "3817"
+  ],
+  "query_count": 16,
+  "split_sha256": "c09e8fdde525267713948eabecbe90e59e3e28f42448846856b6c354bee9d289",
+  "manifest_sha256": "da8e9c5dad08832e47ae731ef98e90f15d5f0633b45392221ca2b3069635d4cd",
+  "score_type": "weighted_rrf",
+  "trainable_parameters": 0,
+  "fusion_seconds": 0.0006693000032100827,
+  "tie_break": "candidate_id_numeric_ascending",
+  "mean_metrics": {
+    "ndcg@10": 0.8638659647590304,
+    "ndcg@20": 0.8807137583513386,
+    "ndcg@30": 0.9205645188978095,
+    "p@5": 0.6,
+    "p@10": 0.51875,
+    "map": 0.6147903595196856
+  }
+}

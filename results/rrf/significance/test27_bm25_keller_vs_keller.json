@@ -1,0 +1,32 @@
+{
+  "a": "results/evaluation/rrf_bm25_keller_test27_easy",
+  "b": "results/evaluation/keller_test27_easy_step80",
+  "a_per_query_sha256": "d51f5fe78258f6203b6c733ca9a923418285873bcfdb025fbe7067f7573b04a9",
+  "b_per_query_sha256": "27afc9e16fb1f8c8b637af7840f0bb51dc975afdbb953ff171198d13f509eb19",
+  "query_count": 27,
+  "test": "paired_sign_flip_two_sided_plus_one",
+  "interval": "bootstrap_percentile_95",
+  "resamples": 10000,
+  "seed": 42,
+  "multiple_comparison_correction": null,
+  "results": {
+    "ndcg@10": {
+      "mean_diff": -0.006653722142460656,
+      "p_value": 0.39146085391460855,
+      "ci95_low": -0.021381830808678948,
+      "ci95_high": 0.005650164918208422,
+      "wins": 14,
+      "ties": 5,
+      "losses": 8
+    },
+    "ap": {
+      "mean_diff": -0.01752366251722464,
+      "p_value": 0.37336266373362664,
+      "ci95_low": -0.05456860353745685,
+      "ci95_high": 0.009225956256501182,
+      "wins": 13,
+      "ties": 3,
+      "losses": 11
+    }
+  }
+}
