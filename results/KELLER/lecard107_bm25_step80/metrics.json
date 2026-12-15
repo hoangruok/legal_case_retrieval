@@ -1,0 +1,17 @@
+{
+  "query_count": 107,
+  "original_pairs": 3228,
+  "extra_pairs": 10,
+  "author_code_metrics": {
+    "MAP": 0.6575759428586418,
+    "MRR": 0.7453849240064193,
+    "P@1": 0.6355140186915887,
+    "P@3": 0.5607476635514018,
+    "NDCG@3": 0.8055758868132565,
+    "NDCG@5": 0.817818495568144,
+    "NDCG@10": 0.8447782233955968,
+    "NDCG@20": 0.8891624960355361,
+    "NDCG@30": 0.9311359120626348
+  },
+  "note": "BM25 reconstructed; sample restricted to available subfacts; unjudged candidates assumed 0."
+}
