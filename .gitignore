@@ -6,6 +6,7 @@
 /data/prepared/
 /artifacts/
 /.venv-bm25/
+/.venv-demo/
 
 # Local archive
 /.local_archive/

@@ -75,7 +75,7 @@ Lúc đầu dòng chính dùng cả ba mô hình, với lưới gồm mọi bộ
 | 0,75 | 0,25 | 0 | 0,7293 | 0,5292 |
 
 - Bộ tốt nhất cho BM25 trọng số 0, và mọi bộ có BM25 đều thấp hơn mọi bộ không có BM25 trên Dev16.
-- Vì vậy dòng chính bỏ BM25 và chọn lại trên lưới LEAD/KELLER, tức ba dòng đầu của bảng. Bộ được chọn vẫn là LEAD 0,5 · KELLER 0,5 (`results/rrf/lead_keller/selection/`).
+- Vì vậy dòng chính bỏ BM25 và chọn lại trên lưới LEAD/KELLER, tức ba dòng đầu của bảng. Bộ được chọn vẫn là LEAD 0,5 · KELLER 0,5 (`results/rrf/lead_keller/dev16/selection.json`).
 - Bộ này trùng trọng số bằng nhau, nên không giữ thêm bản LEAD+KELLER trọng số bằng nhau.
 - Chênh lệch giữa ba cấu hình LEAD/KELLER (0,9164 – 0,9241) tương ứng vài query trong 16 query, nên lựa chọn giữa chúng không ổn định.
 
