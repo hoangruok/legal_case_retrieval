@@ -65,6 +65,13 @@ Bước hợp nhất RRF và Score Fusion không có tham số huấn luyện v�
 
 Ở cặp `BM25 + KELLER`, do hai mô hình chênh lệch chất lượng lớn (`0.7141` so với `0.8772`), việc đặt trọng số `alpha = 0.25` khiến các truy vấn BM25 nhiễu mạnh (như truy vấn 1355 giảm `0.1409`) kéo điểm trung bình xuống nhẹ (`0.8705`), dù RRF vẫn thắng trên 14 trên 27 truy vấn. Hạ `alpha = 0.05` giữ nguyên hiệu năng KELLER (`0.8773`), còn chuẩn hóa điểm Min-Max đạt cao hơn RRF trên tập `dev16` (`0.9203` tại `alpha = 0.15`). Tổ hợp ba mô hình `RRF3` đạt `P@5 = 0.5185` cao nhất toàn bảng trên `test27`, vượt BM25 (`p = 0.0001`) và LEAD (`p = 0.0434`) có ý nghĩa thống kê.
 
-## 4. Trạng thái bàn giao
+## 4. Những ý nghĩa rút ra được sau quá trình thực hiện
+
+1. **Giá trị của việc chuẩn hóa giao thức ngay từ đầu**: Khi nhóm nhiều người triển khai các mô hình khác nhau (BM25, LEAD, KELLER), mỗi mô hình sinh ra định dạng điểm, thang điểm và quy tắc hòa điểm riêng. Việc thống nhất bộ đọc đa định dạng, khóa tập ứng viên bằng mã băm SHA-256 và đối chiếu qua một bộ chấm điểm duy nhất (`scripts/evaluate.py`) loại bỏ hoàn toàn sai lệch số liệu khi tổng hợp.
+2. **Hiểu rõ điều kiện phát huy tác dụng của phương pháp lai**: Thực nghiệm chứng minh RRF không tự động thắng trong mọi tình huống. Khi hai mô hình chênh lệch chất lượng quá lớn (`BM25` và `KELLER`), hợp nhất thứ hạng dễ đưa nhiễu vào top đầu nếu trọng số không phù hợp. Ngược lại, khi hai mô hình có khoảng cách hẹp hơn và bổ trợ được cho nhau về độ dài văn bản (`BM25` đọc toàn văn kết hợp `LEAD` giới hạn 512 token ở chế độ `hard`), RRF cải thiện rõ rệt trên 5 trên 6 độ đo.
+3. **Đánh đổi giữa chất lượng và chi phí tính toán**: Các mô hình học sâu và LLM cần hàng chục triệu đến hàng trăm triệu tham số cùng nhiều giờ huấn luyện trên GPU. Trong khi đó, bước hậu xử lý hợp nhất RRF và Score Fusion không cần huấn luyện thêm tham số và chỉ tốn vài mili giây trên CPU, phù hợp làm tầng kết hợp nhẹ cho hệ thống tìm kiếm pháp lý thực tế.
+4. **Tính minh bạch và kiểm chứng trong thực nghiệm học máy**: Việc tách riêng tập chọn tham số (`dev16`) với tập đánh giá độc lập (`test27`), chạy kiểm định thống kê Paired Permutation Test ($p$-value) thay vì chỉ nhìn điểm trung bình, và báo cáo trung thực cả các trường hợp suy giảm giúp kết luận nghiên cứu chặt chẽ và đáng tin cậy hơn.
+
+## 5. Trạng thái bàn giao
 
 Báo cáo phân tích lỗi chi tiết theo từng truy vấn nằm tại `docs/experiments/RRF_final_report.md` và `docs/experiments/RRF_bm25_keller.md`. Toàn bộ mã nguồn biên dịch sạch qua `compileall`, vượt qua 55 trên 55 ca kiểm thử và sẵn sàng tạo Pull Request hợp nhất nhánh `feat/rrf` vào `main`.
