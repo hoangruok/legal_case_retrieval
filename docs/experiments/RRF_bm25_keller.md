@@ -60,8 +60,8 @@ Cả RRF lẫn Score Fusion đều vượt xa BM25 với độ tin cậy thống
 | Phương pháp | Số tham số huấn luyện | Phần cứng sử dụng | Chi phí huấn luyện | Thời gian suy luận test27 |
 | :--- | :---: | :--- | :--- | :--- |
 | BM25 (Train64) | 0 | CPU | Tính thống kê IDF trên 5.780 tài liệu | 46.3800 giây |
-| KELLER (step80) | Khoảng 110 triệu (CSHaitao/SAILER_zh) | Kaggle 2 GPU Tesla T4 (FP16) | Huấn luyện 10 epoch trên LeCaRDv2, dùng cache sub-facts Qwen | 211.7300 giây (1 GPU T4) |
-| LEAD (tham chiếu nhánh C) | Khoảng 110 triệu (thunlp/Lawformer) | Kaggle 2 GPU Tesla T4 (FP32) | 6 giờ 04 phút cho 1 epoch trên 98.060 cặp | Chưa có số test27 |
+| KELLER (step80) | 102.267.648 (CSHaitao/SAILER_zh) | Kaggle 2 GPU Tesla T4 (FP16) | 8.999,64 giây (10 epoch trên LeCaRDv2, dùng cache sub-facts Qwen) | 211.7300 giây (1 GPU T4) |
+| LEAD (epoch 3) | 252.566.016 (thunlp/Lawformer) | Kaggle 2 GPU Tesla T4 (FP32) | Khoảng 18 giờ (3 epoch, ~6 giờ/epoch trên 98.060 cặp) | Đã có số `test27` (`0.7953` easy; `0.7634` hard) |
 | RRF / ScoreFusion | 0 | CPU | Không cần huấn luyện | 0.0012 đến 0.0020 giây |
 
 ## 5. Phân tích lỗi NLP và LLM trên các truy vấn tiêu biểu
@@ -82,8 +82,8 @@ Trên tập `test27`, ở cấu hình RRF chuẩn `alpha = 0.25`, kết quả th
 2. **Truy vấn 3862 (Tội giam giữ người trái pháp luật và Tội cướp tài sản, 655 ký tự)**: BM25 đạt `0.5771`, KELLER đạt `0.9438`, nhưng RRF đạt `0.9800` (cao hơn cả hai mô hình thành phần).
    - **Nguyên nhân bổ trợ**: Đây là vụ án đa tội danh dài 655 ký tự (nghi ngờ bị lừa tiền "tiếp rượu", hẹn gặp đòi tiền, đánh đập và giữ người). Mô hình đơn lẻ dễ nghiêng về một trong hai tội danh; khi cả BM25 và KELLER cùng xếp các án lệ có đủ cả hai hành vi ("đòi nợ kiểu ép buộc" và "giam giữ trái phép") ở nhóm trên, cơ chế đồng thuận của RRF đẩy chính xác các án lệ đa tội danh này lên top đầu.
 
-## 6. Kết luận và hướng mở rộng cho LEAD
+## 6. Kết luận và liên kết sang báo cáo tổng hợp
 
 Thực nghiệm trên cặp `BM25 + KELLER` cho thấy hai kết luận rõ ràng. Thứ nhất, khi ghép một hệ thống từ khóa yếu hơn đáng kể với một hệ thống LLM mạnh, việc gán trọng số thứ hạng lớn (alpha từ 0.25 trở lên) dễ đưa nhiễu từ vựng vào top đầu; chuẩn hóa điểm Min-Max khắc phục tốt hơn trên tập dev nhưng không tạo khác biệt có ý nghĩa thống kê trên test27. Thứ hai, hai hệ thống bổ trợ rõ nhất ở các vụ án đa tội danh hoặc có cụm danh từ định tội đặc thù.
 
-Khi nhánh C xuất tệp xếp hạng LEAD cho `dev16` và `test27`, có thể chạy trực tiếp hàm `multi_rrf` trong `src/rrf/fusion.py` để đánh giá phép ghép ba hệ thống `BM25 + LEAD + KELLER` nhằm kiểm chứng sức mạnh đồng thuận đa mô hình theo đúng thiết kế ban đầu của Cormack et al. (SIGIR 2009).
+Khi nhánh C hoàn thiện kết quả LEAD cho `dev16` và `test27`, toàn bộ phép ghép `BM25 + LEAD`, `LEAD + KELLER` và tổ hợp 3 hệ thống `BM25 + LEAD + KELLER` đã được chạy và tổng hợp đầy đủ tại `docs/experiments/RRF_final_report.md` và `docs/experiments/RRF_report_draft_for_team.md`.

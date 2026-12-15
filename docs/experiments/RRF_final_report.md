@@ -29,12 +29,14 @@ Tất cả tham số trọng số dưới đây đều chọn trên tập `dev16
 | BM25 (Train64) | 0.7141 | 0.7721 | 0.8610 | 0.4238 | 0.3852 | 0.3630 | - |
 | LEAD (epoch 3) | 0.7953 | 0.8476 | 0.9010 | 0.5319 | 0.4815 | 0.4556 | - |
 | KELLER (step80) | 0.8772 | 0.9161 | 0.9495 | 0.6164 | 0.4889 | 0.4667 | - |
-| RRF BM25 + LEAD (alpha = 0.25) | 0.7978 | 0.8494 | 0.9044 | 0.5372 | 0.4815 | 0.4444 | 0.0020 |
+| RRF BM25 + LEAD (alpha = 0.05, khóa từ dev) | 0.7953 | 0.8490 | 0.9009 | 0.5312 | 0.4815 | 0.4556 | 0.0021 |
+| RRF BM25 + LEAD (alpha = 0.25, hậu kiểm) | 0.7978 | 0.8494 | 0.9044 | 0.5372 | 0.4815 | 0.4444 | 0.0020 |
 | ScoreFusion BM25 + LEAD (alpha = 0.05) | 0.7999 | 0.8492 | 0.9020 | 0.5351 | 0.4815 | 0.4519 | 0.0017 |
-| RRF BM25 + KELLER (alpha = 0.25) | 0.8705 | 0.9066 | 0.9431 | 0.5988 | 0.4741 | 0.4667 | 0.0017 |
+| RRF BM25 + KELLER (alpha = 0.25, lưới 0.25) | 0.8705 | 0.9066 | 0.9431 | 0.5988 | 0.4741 | 0.4667 | 0.0017 |
 | RRF BM25 + KELLER (alpha = 0.05) | 0.8773 | 0.9144 | 0.9496 | 0.6167 | 0.4889 | 0.4667 | 0.0020 |
 | ScoreFusion BM25 + KELLER (alpha = 0.15) | 0.8765 | 0.9166 | 0.9500 | 0.6060 | 0.4444 | 0.4593 | 0.0017 |
-| RRF 3 mô hình BM25 + LEAD + KELLER (0.10, 0.30, 0.60) | 0.8655 | 0.9074 | 0.9383 | 0.5966 | 0.5185 | 0.4667 | 0.0022 |
+| RRF LEAD + KELLER (alpha = 0.50, đỉnh Dev16 0.9241) | 0.8535 | 0.8975 | 0.9337 | 0.5994 | 0.5333 | 0.4704 | 0.0018 |
+| RRF 3 mô hình (0.10, 0.30, 0.60, ép w_BM25 > 0) | 0.8655 | 0.9074 | 0.9383 | 0.5966 | 0.5185 | 0.4667 | 0.0022 |
 
 ### 3.2. Bảng đối chứng chế độ hard cho BM25 và LEAD (2.702 cặp)
 
@@ -42,14 +44,14 @@ Tất cả tham số trọng số dưới đây đều chọn trên tập `dev16
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | BM25 (Train64) | 0.6931 | 0.7462 | 0.8172 | 0.4099 | 0.3556 | 0.3593 | - |
 | LEAD (epoch 3) | 0.7634 | 0.7969 | 0.8442 | 0.5117 | 0.4667 | 0.4519 | - |
-| RRF BM25 + LEAD (alpha = 0.25) | 0.7800 | 0.8252 | 0.8636 | 0.5250 | 0.4815 | 0.4370 | 0.0067 |
-| RRF BM25 + LEAD (alpha = 0.05) | 0.7642 | 0.8005 | 0.8443 | 0.5126 | 0.4667 | 0.4519 | 0.0068 |
+| RRF BM25 + LEAD (alpha = 0.05, khóa từ dev) | 0.7642 | 0.8005 | 0.8443 | 0.5126 | 0.4667 | 0.4519 | 0.0068 |
+| RRF BM25 + LEAD (alpha = 0.25, hậu kiểm) | 0.7800 | 0.8252 | 0.8636 | 0.5250 | 0.4815 | 0.4370 | 0.0067 |
 
 ### 3.3. Nhận xét chính và kiểm định thống kê trên test27
 
-1. Cặp `BM25 + LEAD` cho mức cải thiện rõ rệt nhất ở chế độ `hard` (2.702 cặp): `RRF(alpha = 0.25)` vượt LEAD trên 5 trên 6 độ đo, gồm `+0.0166` NDCG@10, `+0.0283` NDCG@20, `+0.0194` NDCG@30, `+0.0133` MAP và `+0.0148` P@5. Nguyên nhân là trong chế độ hard có thêm 70 ứng viên chưa gán nhãn mỗi truy vấn, LEAD bị cắt ở 512 token dễ lẫn nhiễu, còn BM25 đọc toàn văn `ajjbqk` nên hỗ trợ lọc nhiễu hiệu quả.
-2. Trên chế độ `easy`, `BM25 + LEAD` vượt cả BM25 lẫn LEAD đơn lẻ ở cả RRF (`0.7978`) và Score Fusion (`0.7999`). Tuy nhiên phép kiểm định Paired Permutation Test cho thấy mức chênh lệch so với LEAD chưa đạt ý nghĩa thống kê trên 27 truy vấn (`p = 0.7408` ở easy và `p = 0.1984` ở hard), trong khi vượt BM25 có ý nghĩa thống kê rất cao (`p = 0.0033` ở easy và `p = 0.0053` ở hard).
-3. Tổ hợp ba mô hình `RRF3(0.10, 0.30, 0.60)` đạt đỉnh trên `dev16` (`0.9156` NDCG@10, vượt KELLER `+0.0065`) và đạt `P@5 = 0.5185` cao nhất toàn bảng trên `test27` (vượt KELLER `+0.0296`). Về `NDCG@10` trên `test27`, `RRF3` vượt BM25 (`p = 0.0001`) và vượt LEAD có ý nghĩa thống kê (`p = 0.0434`), còn chênh lệch `-0.0116` so với KELLER không có ý nghĩa thống kê (`p = 0.2864`).
+1. Theo đúng giao thức khóa tham số trên `dev16`, cặp `BM25 + LEAD` chọn `alpha = 0.05` ở cả `easy` (`0.8748` dev) và `hard` (`0.8315` dev). Khi chạy trên `test27`, `RRF(alpha = 0.05)` giữ nguyên `NDCG@10 = 0.7953` ở `easy` và nhích nhẹ `+0.0008` (`0.7642` so với `0.7634`) ở `hard`. Trong phân tích hậu kiểm nhạy cảm tham số, `alpha = 0.25` đạt `0.7800` ở `hard` (vì trên dev `0.25` kém hơn LEAD nên không được phép chọn trước).
+2. Trên chế độ `easy`, phép kiểm định Paired Permutation Test xác nhận các phép ghép vượt BM25 có ý nghĩa thống kê rất cao (`p <= 0.0033`), còn chênh lệch so với mô hình neural mạnh hơn chưa có ý nghĩa thống kê.
+3. Trên lưới đều bước `0.25` cho ba mô hình trên `dev16`, nghiệm tối ưu là `(0.00, 0.50, 0.50)` (`LEAD + KELLER`, `0.9241` NDCG@10), đạt `P@5 = 0.5333` và `P@10 = 0.4704` cao nhất toàn bảng trên `test27` (`p = 0.0190` so với LEAD, `p = 0.2249` so với KELLER). Khi ép giữ `BM25 > 0`, `RRF3(0.10, 0.30, 0.60)` đạt `0.9156` trên `dev16` và `0.8655` NDCG@10, `0.5185` P@5 trên `test27` (`p = 0.0434` so với LEAD, `p = 0.2864` so với KELLER).
 
 ## 4. Chi phí huấn luyện, tham số và phần cứng
 
@@ -72,6 +74,6 @@ Hai truy vấn được BM25 hỗ trợ rõ rệt gồm 25 (tội nhận hối l
 
 ## 6. Kiểm chứng kỹ thuật và giới hạn dữ liệu
 
-1. Toàn bộ mã nguồn biên dịch sạch qua `compileall` và vượt qua 100% ca kiểm thử tự động trong `tests/`.
+1. Toàn bộ mã nguồn biên dịch sạch qua `compileall` và vượt qua toàn bộ 75 ca kiểm thử tự động trong `tests/` (55 ca của bộ `src/rrf` và 20 ca của `tests/test_rrf.py`).
 2. Công cụ `scripts/evaluate.py` xác nhận toàn bộ kết quả RRF, Score Fusion và RRF3 trên cả `easy` và `hard` khớp mã băm split, nhãn và manifest.
 3. Về giới hạn dữ liệu, như đã ghi nhận tại `docs/experiments/so_sanh_chung.md` và `results/LEAD/train_lecard_overlap.md`, ba mô hình thành phần sử dụng nguồn huấn luyện khác nhau, dữ liệu train LEAD có 1 ứng viên `test27 hard` trùng trường `key`, và KELLER chưa có tệp điểm cho chế độ `hard`.

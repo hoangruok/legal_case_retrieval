@@ -219,6 +219,7 @@ def validate_rankings(
     exact_candidates: int | None = None,
     candidate_pool: PoolMap | None = None,
     require_exact_query_match: bool = True,
+    verify_score_order: bool = False,
 ) -> list[str]:
     """Validate ranking integrity and optionally check alignment against split/manifest."""
     if not rankings:
@@ -262,6 +263,15 @@ def validate_rankings(
             if item.rank != expected_rank:
                 raise ValidationError(
                     f"Non-contiguous rank {item.rank} (expected {expected_rank}) in query '{qid}'."
+                )
+        if verify_score_order and all(item.score is not None for item in items):
+            expected_order = sorted(
+                items,
+                key=lambda it: (-float(it.score), numeric_sort_key(it.candidate_id)),  # type: ignore[arg-type]
+            )
+            if [it.candidate_id for it in items] != [it.candidate_id for it in expected_order]:
+                raise ValidationError(
+                    f"Rank disagrees with score/numeric tie rule in query '{qid}'."
                 )
         if candidate_pool is not None:
             if qid not in candidate_pool:

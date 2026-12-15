@@ -3,9 +3,9 @@
   "algorithm_source": "Cormack, Clarke, & Buettcher (SIGIR 2009) - 3-way Weighted RRF",
   "k": 60,
   "weights": {
-    "bm25": 0.1,
-    "lead": 0.3,
-    "keller": 0.6
+    "bm25": 0.0,
+    "lead": 0.5,
+    "keller": 0.5
   },
   "subset": "dev",
   "evaluation_mode": "easy",
@@ -29,7 +29,7 @@
   ],
   "query_count": 16,
   "ranking_rows": 483,
-  "elapsed_seconds": 0.002257,
+  "elapsed_seconds": 0.001019,
   "trainable_parameters": 0,
   "hardware": "CPU",
   "tie_break": "candidate_id_numeric_ascending",

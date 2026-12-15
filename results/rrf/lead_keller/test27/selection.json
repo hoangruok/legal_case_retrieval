@@ -1,0 +1,18 @@
+{
+  "fusion_method": "rrf",
+  "a_name": "LEAD",
+  "neural_name": "KELLER",
+  "split": "test",
+  "selection_metric": "easy_ndcg@10",
+  "k": 60,
+  "alphas_tested": [
+    0.5
+  ],
+  "selected_alpha": 0.5,
+  "best_ndcg@10": 0.853542,
+  "input_sha256": {
+    "run_a": "3bc80f968bced64887eab00c1f348e3796b02cf1d6c98e9037c85b71b944b472",
+    "run_b": "b0bf78c1156220365bde11843760a39e56d5d1b2f4a62847054a00d0c211f65d",
+    "labels": "b076fca0af5350edb2b2d044b3b159d8e20651c18d0ce856f8cd4d17b20dcc5d"
+  }
+}

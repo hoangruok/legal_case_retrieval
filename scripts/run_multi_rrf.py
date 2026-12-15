@@ -27,7 +27,6 @@ from src.rrf.schema import (
     load_rankings,
     load_split_ids,
     save_rankings_csv,
-    save_rankings_json,
     validate_rankings,
 )
 
@@ -57,7 +56,22 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--weight-grid",
         nargs="+",
-        default=["0.3333,0.3333,0.3334", "0.20,0.30,0.50", "0.10,0.30,0.60", "0.10,0.20,0.70", "0.05,0.15,0.80"],
+        default=[
+            "0.00,0.25,0.75",
+            "0.00,0.50,0.50",
+            "0.00,0.75,0.25",
+            "0.25,0.00,0.75",
+            "0.25,0.25,0.50",
+            "0.25,0.50,0.25",
+            "0.25,0.75,0.00",
+            "0.50,0.00,0.50",
+            "0.50,0.25,0.25",
+            "0.50,0.50,0.00",
+            "0.75,0.00,0.25",
+            "0.75,0.25,0.00",
+            "0.3333,0.3333,0.3334",
+            "0.10,0.30,0.60",
+        ],
         help="Comma-separated weight triplets w_bm25,w_lead,w_keller",
     )
     parser.add_argument("--out-dir", type=Path, default=ROOT / "results" / "rrf" / "bm25_lead_keller")
@@ -119,7 +133,6 @@ def main(argv: list[str] | None = None) -> int:
         run_dir = args.out_dir / args.mode
         run_dir.mkdir(parents=True, exist_ok=True)
         save_rankings_csv(best_run.rankings, run_dir / "ranking.csv")
-        save_rankings_json(best_run.rankings, run_dir / "ranking.json")
 
         split_data = json.loads(args.split_file.read_text(encoding="utf-8-sig"))
         split_sha = hashlib.sha256(

@@ -109,6 +109,17 @@ class SchemaTests(unittest.TestCase):
             with self.assertRaises(ValidationError):
                 validate_rankings(good, expected_query_ids=["5156", "3805"])
 
+            # Rank 1 has lower score than Rank 2 -> verify_score_order must reject
+            bad_score_csv = Path(tmp) / "bad_order.csv"
+            with bad_score_csv.open("w", encoding="utf-8", newline="") as f:
+                w = csv.writer(f)
+                w.writerow(["query_id", "candidate_id", "rank", "score"])
+                w.writerow(["5156", "1", "1", "0.2"])
+                w.writerow(["5156", "2", "2", "0.9"])
+            bad_order = load_rankings(bad_score_csv)
+            with self.assertRaises(ValidationError):
+                validate_rankings(bad_order, verify_score_order=True)
+
     def test_load_labels(self):
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp) / "labels.json"

@@ -172,7 +172,7 @@ def multi_rrf(
 
         scored: list[tuple[float, str]] = []
         for cid in candidates:
-            score = sum(
+            score = math.fsum(
                 weight / (k + rdict.get(cid, fallback))
                 for weight, rdict in zip(w, rank_dicts)
             )
@@ -278,6 +278,7 @@ def build_rrf_metadata(
     split_path: Path,
     manifest_path: Path | None = None,
     fusion_method: str = "rrf",
+    system_a_name: str = "BM25",
 ) -> dict[str, object]:
     """Build experiment metadata.json matching the group evaluation protocol."""
     split_data = json.loads(Path(split_path).read_text(encoding="utf-8-sig"))
@@ -286,9 +287,9 @@ def build_rrf_metadata(
     is_score = fusion_method == "score"
     meta: dict[str, object] = {
         "method": (
-            f"ScoreFusion_MinMax(BM25+{neural_name})"
+            f"ScoreFusion_MinMax({system_a_name}+{neural_name})"
             if is_score
-            else f"RRF(BM25+{neural_name})"
+            else f"RRF({system_a_name}+{neural_name})"
         ),
         "fusion_method": fusion_method,
         "algorithm_source": (

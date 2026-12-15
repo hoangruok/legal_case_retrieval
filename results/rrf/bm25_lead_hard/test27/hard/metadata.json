@@ -3,7 +3,7 @@
   "fusion_method": "rrf",
   "algorithm_source": "Cormack, Clarke, & Buettcher (SIGIR 2009) - Weighted RRF",
   "k": 60,
-  "alpha": 0.25,
+  "alpha": 0.05,
   "subset": "test",
   "evaluation_mode": "hard",
   "query_ids": [
@@ -37,7 +37,7 @@
   ],
   "query_count": 27,
   "ranking_rows": 2702,
-  "elapsed_seconds": 0.006721,
+  "elapsed_seconds": 0.006815,
   "trainable_parameters": 0,
   "hardware": "CPU",
   "tie_break": "candidate_id_numeric_ascending",

@@ -25,12 +25,12 @@ from src.rrf.metrics import (
     paired_permutation_test,
 )
 from src.rrf.schema import (
+    file_sha256,
     load_candidate_pools,
     load_labels,
     load_rankings,
     load_split_ids,
     save_rankings_csv,
-    save_rankings_json,
     validate_rankings,
 )
 
@@ -86,10 +86,16 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Evaluation mode (default: easy)",
     )
     parser.add_argument(
+        "--a-name",
+        type=str,
+        default="BM25",
+        help="Display name for first ranking system (default: BM25)",
+    )
+    parser.add_argument(
         "--neural-name",
         type=str,
         default="Neural",
-        help="Display name for neural model (e.g., KELLER or LEAD)",
+        help="Display name for second ranking system (e.g., KELLER or LEAD)",
     )
     parser.add_argument(
         "--out-dir",
@@ -176,6 +182,7 @@ def _save_significance_report(
     bm25_pq,
     neural_pq,
     fused_pq,
+    a_name: str,
     neural_name: str,
     fusion_label: str,
     path: Path,
@@ -189,7 +196,7 @@ def _save_significance_report(
                 [r.map_score for r in fused_pq], [n.map_score for n in neural_pq]
             ).__dict__,
         },
-        f"{fusion_label}_vs_BM25": {
+        f"{fusion_label}_vs_{a_name}": {
             "ndcg@10": paired_permutation_test(
                 [r.ndcg_10 for r in fused_pq], [b.ndcg_10 for b in bm25_pq]
             ).__dict__,
@@ -207,6 +214,7 @@ def _export_run_dir(
     *,
     run: RRFResult,
     out_dir: Path,
+    a_name: str,
     neural_name: str,
     subset: str,
     mode: str,
@@ -219,7 +227,6 @@ def _export_run_dir(
 ) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     save_rankings_csv(run.rankings, out_dir / "ranking.csv")
-    save_rankings_json(run.rankings, out_dir / "ranking.json")
     metadata = build_rrf_metadata(
         result=run,
         neural_name=neural_name,
@@ -231,6 +238,7 @@ def _export_run_dir(
         split_path=split_path,
         manifest_path=manifest_path,
         fusion_method=fusion_method,
+        system_a_name=a_name,
     )
     (out_dir / "metadata.json").write_text(
         json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
@@ -262,16 +270,18 @@ def main(argv: list[str] | None = None) -> int:
             expected_query_ids=query_ids,
             candidate_pool=pool,
             require_exact_query_match=False,
+            verify_score_order=True,
         )
         validate_rankings(
             neural_rankings,
             expected_query_ids=query_ids,
             candidate_pool=pool,
             require_exact_query_match=False,
+            verify_score_order=True,
         )
 
         bm25_sum = evaluate_rankings(
-            bm25_rankings, labels, method="BM25", query_ids=query_ids, mode=mode
+            bm25_rankings, labels, method=args.a_name, query_ids=query_ids, mode=mode
         )
         neural_sum = evaluate_rankings(
             neural_rankings, labels, method=args.neural_name, query_ids=query_ids, mode=mode
@@ -308,6 +318,7 @@ def main(argv: list[str] | None = None) -> int:
             _export_run_dir(
                 run=run,
                 out_dir=args.out_dir / "runs" / f"alpha_{alpha_slug}" / mode,
+                a_name=args.a_name,
                 neural_name=args.neural_name,
                 subset=args.split,
                 mode=mode,
@@ -329,6 +340,7 @@ def main(argv: list[str] | None = None) -> int:
             _export_run_dir(
                 run=mode_best_run,
                 out_dir=args.out_dir / mode,
+                a_name=args.a_name,
                 neural_name=args.neural_name,
                 subset=args.split,
                 mode=mode,
@@ -362,6 +374,7 @@ def main(argv: list[str] | None = None) -> int:
                 bm25_pq=bm25_pq,
                 neural_pq=neural_pq,
                 fused_pq=fused_pq,
+                a_name=args.a_name,
                 neural_name=args.neural_name,
                 fusion_label=fusion_label,
                 path=args.out_dir / f"significance_{args.split}_{mode}.json",
@@ -375,12 +388,19 @@ def main(argv: list[str] | None = None) -> int:
     if best_alpha is not None:
         selection = {
             "fusion_method": args.fusion_method,
+            "a_name": args.a_name,
+            "neural_name": args.neural_name,
             "split": args.split,
             "selection_metric": f"{modes[0]}_ndcg@10",
             "k": None if args.fusion_method == "score" else args.k,
             "alphas_tested": list(args.alphas),
             "selected_alpha": best_alpha,
             "best_ndcg@10": round(best_ndcg10, 6),
+            "input_sha256": {
+                "run_a": file_sha256(args.bm25),
+                "run_b": file_sha256(args.neural),
+                "labels": file_sha256(args.labels),
+            },
         }
         (args.out_dir / "selection.json").write_text(
             json.dumps(selection, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"

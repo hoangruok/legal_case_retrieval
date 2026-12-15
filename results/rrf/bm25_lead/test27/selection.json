@@ -4,8 +4,8 @@
   "selection_metric": "easy_ndcg@10",
   "k": 60,
   "alphas_tested": [
-    0.25
+    0.05
   ],
-  "selected_alpha": 0.25,
-  "best_ndcg@10": 0.797758
+  "selected_alpha": 0.05,
+  "best_ndcg@10": 0.795345
 }

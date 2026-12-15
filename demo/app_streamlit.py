@@ -7,7 +7,38 @@ from pathlib import Path
 
 import streamlit as st
 
-DEMO_DATA_PATH = Path(__file__).resolve().parent / "demo_data.json"
+DEMO_DIR = Path(__file__).resolve().parent
+ROOT_DIR = DEMO_DIR.parent
+DATA_DIR = ROOT_DIR / "data" / "LeCaRD"
+TRANSLATIONS_PATH = DATA_DIR / "vi" / "translations.json"
+DEMO_FILES = {
+    "BM25 + KELLER (Test27)": DEMO_DIR / "demo_data.json",
+    "BM25 + LEAD (Test27)": DEMO_DIR / "bm25_lead_data.json",
+    "LEAD + KELLER (Test27)": DEMO_DIR / "lead_keller_data.json",
+}
+
+
+@st.cache_data(show_spinner=False)
+def _load_local_lecard() -> tuple[dict[str, dict[str, object]], dict[str, dict[str, int]], dict[str, dict[str, object]]]:
+    query_meta: dict[str, dict[str, object]] = {}
+    query_path = DATA_DIR / "query" / "query.json"
+    if query_path.is_file():
+        raw = query_path.read_text(encoding="utf-8-sig").strip()
+        rows = json.loads(raw) if raw.startswith("[") else [json.loads(line) for line in raw.splitlines() if line.strip()]
+        for row in rows:
+            qid = str(row.get("ridx") or row.get("query_id") or row.get("id") or "")
+            crimes = row.get("crime") or []
+            if isinstance(crimes, str):
+                crimes = [crimes]
+            query_meta[qid] = {"text": str(row.get("q") or ""), "crime": [str(c) for c in crimes]}
+    label_path = DATA_DIR / "label" / "label_top30_dict.json"
+    labels = json.loads(label_path.read_text(encoding="utf-8-sig")) if label_path.is_file() else {}
+    translations = (
+        json.loads(TRANSLATIONS_PATH.read_text(encoding="utf-8-sig")).get("queries", {})
+        if TRANSLATIONS_PATH.is_file()
+        else {}
+    )
+    return query_meta, labels, translations
 
 
 def _format_delta(val: int | None, tag: str) -> str:
@@ -22,13 +53,16 @@ def _format_delta(val: int | None, tag: str) -> str:
 
 def main() -> None:
     st.set_page_config(page_title="LeCaRD RRF Retrieval Demo", layout="wide")
-    st.title("Legal Case Retrieval: BM25 vs Neural vs RRF")
+    st.title("Legal Case Retrieval: Hybrid Ranking Demo")
 
-    if not DEMO_DATA_PATH.is_file():
-        st.error(f"Missing {DEMO_DATA_PATH}. Run scripts/build_demo.py first.")
+    available = {name: p for name, p in DEMO_FILES.items() if p.is_file()}
+    if not available:
+        st.error("Missing demo JSON files in demo/. Run scripts/build_demo.py first.")
         return
 
-    payload = json.loads(DEMO_DATA_PATH.read_text(encoding="utf-8"))
+    chosen_pair = st.selectbox("Chọn cặp phương pháp", options=list(available.keys()))
+    payload = json.loads(available[chosen_pair].read_text(encoding="utf-8"))
+    a_name = payload.get("a_name", "BM25")
     neural_name = payload.get("neural_name", "Neural")
     rrf_label = payload.get("rrf_label", "RRF")
 
@@ -37,7 +71,7 @@ def main() -> None:
         st.subheader("Tổng hợp kết quả đánh giá")
         st.table(
             [
-                {"Phương pháp": "BM25", **summary["bm25"]},
+                {"Phương pháp": a_name, **summary["bm25"]},
                 {"Phương pháp": neural_name, **summary["neural"]},
                 {"Phương pháp": rrf_label, **summary["rrf"]},
             ]
@@ -71,37 +105,57 @@ def main() -> None:
         format_func=lambda i: f"Query {queries[i]['query_id']}",
     )
     q = queries[selected_idx]
+    qid = str(q["query_id"])
+    local_qmeta, local_labels, local_trans = _load_local_lecard()
+    q_info = local_qmeta.get(qid, {})
+    q_labels = local_labels.get(qid, {})
+    q_trans = local_trans.get(qid, {})
 
-    crimes = ", ".join(q.get("crime") or [])
-    st.subheader(f"Nội dung truy vấn {q['query_id']}" + (f" ({crimes})" if crimes else ""))
-    st.write(q["text"])
+    crimes = ", ".join(q.get("crime") or q_info.get("crime") or [])
+    st.subheader(f"Nội dung truy vấn {qid}" + (f" ({crimes})" if crimes else ""))
+    if q_trans.get("query_vi"):
+        st.markdown("**Bản dịch tiếng Việt (tham khảo):**")
+        st.write(q_trans["query_vi"])
+    q_text = q.get("text") or q_info.get("text") or "(Chưa có văn bản gốc — đặt bộ dữ liệu tại data/LeCaRD/ để xem toàn văn)"
+    with st.expander("Văn bản gốc tiếng Trung", expanded=not bool(q_trans.get("query_vi"))):
+        st.write(q_text)
     if q.get("analysis_note"):
         st.info(f"Phân tích NLP/LLM: {q['analysis_note']}")
     if q.get("metrics"):
         m = q["metrics"]
         st.caption(
-            f"NDCG@10: BM25={m['bm25_ndcg10']:.4f} | {neural_name}={m['neural_ndcg10']:.4f} | "
+            f"NDCG@10: {a_name}={m['bm25_ndcg10']:.4f} | {neural_name}={m['neural_ndcg10']:.4f} | "
             f"RRF={m['rrf_ndcg10']:.4f} (delta={m['delta_vs_neural']:+.4f})"
         )
 
+    cand_trans = q_trans.get("candidates", {})
     col1, col2, col3 = st.columns(3)
-    with col1:
-        st.markdown("### BM25")
-        for row in q["bm25"]:
-            st.write(f"#{row['rank']} · Case `{row['candidate_id']}` — Nhãn: **{row['label']}**")
-    with col2:
-        st.markdown(f"### {neural_name}")
-        for row in q["neural"]:
-            st.write(f"#{row['rank']} · Case `{row['candidate_id']}` — Nhãn: **{row['label']}**")
-    with col3:
-        st.markdown(f"### {rrf_label}")
-        for row in q["rrf"]:
-            delta_txt = _format_delta(row.get("delta_bm25"), "BM25") + _format_delta(
-                row.get("delta_neural"), "NN"
-            )
-            st.write(
-                f"#{row['rank']} · Case `{row['candidate_id']}`{delta_txt} — Nhãn: **{row['label']}**"
-            )
+    for col, title, key, is_rrf in (
+        (col1, a_name, "bm25", False),
+        (col2, neural_name, "neural", False),
+        (col3, rrf_label, "rrf", True),
+    ):
+        with col:
+            st.markdown(f"### {title}")
+            for row in q[key]:
+                cid = str(row["candidate_id"])
+                rel = row.get("label") if row.get("label") is not None else q_labels.get(cid, "?")
+                delta_txt = (
+                    _format_delta(row.get("delta_bm25"), a_name)
+                    + _format_delta(row.get("delta_neural"), neural_name)
+                    if is_rrf
+                    else ""
+                )
+                st.write(
+                    f"#{row['rank']} · Case `{cid}`{delta_txt} — Nhãn: **{rel}**"
+                )
+                vi_excerpt = cand_trans.get(cid, {}).get("excerpt_vi") if isinstance(cand_trans, dict) else None
+                if vi_excerpt or row.get("snippet"):
+                    with st.expander("Xem trích đoạn tình tiết"):
+                        if vi_excerpt:
+                            st.write(vi_excerpt)
+                        if row.get("snippet"):
+                            st.caption(row["snippet"])
 
 
 if __name__ == "__main__":

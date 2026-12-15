@@ -27,9 +27,9 @@ Hai kịch bản `scripts/run_rrf_eval.py` và `scripts/run_multi_rrf.py` tự �
 
 ### 2.3. Xây dựng giao diện demo và kiểm thử tự động
 
-Kịch bản `scripts/build_demo.py` tạo hai trang web HTML tĩnh (`demo/index.html` cho BM25 và KELLER, `demo/bm25_lead.html` cho BM25 và LEAD) chạy trực tiếp trên trình duyệt mà không cần cài thư viện ngoài, kèm một ứng dụng Streamlit tại `demo/app_streamlit.py`. Giao diện hiển thị nội dung truy vấn, tội danh, bảng chỉ số tổng hợp, top 10 kết quả của từng mô hình và ghi chú phân tích cho các truy vấn tiêu biểu.
+Kịch bản `scripts/build_demo.py` tạo ba trang web HTML tĩnh (`demo/index.html` cho BM25 và KELLER, `demo/bm25_lead.html` cho BM25 và LEAD, `demo/lead_keller.html` cho LEAD và KELLER) chạy trực tiếp trên trình duyệt (không nhúng dữ liệu raw vào Git), kèm ứng dụng Streamlit tại `demo/app_streamlit.py` và `scripts/rrf_demo.py` đọc động từ `data/LeCaRD/` và bản dịch tiếng Việt `data/LeCaRD/vi/translations.json` (nếu có trên máy).
 
-Toàn bộ quy trình được kiểm tra bằng 55 ca kiểm thử tự động trong `tests/` và xác minh lại bằng công cụ chấm điểm chung `scripts/evaluate.py`.
+Toàn bộ quy trình được kiểm tra bằng 75 ca kiểm thử tự động trong `tests/` (55 ca cho `src/rrf` và 20 ca trong `tests/test_rrf.py`) và xác minh lại bằng công cụ chấm điểm chung `scripts/evaluate.py`.
 
 ## 3. Kết quả thu được
 
@@ -42,12 +42,14 @@ Tất cả bảng xếp hạng dưới đây đều chạy trên tập `test27` 
 | BM25 (Train64) | 0.7141 | 0.7721 | 0.8610 | 0.4238 | 0.3852 | 0.3630 |
 | LEAD (epoch 3, 252.57M tham số) | 0.7953 | 0.8476 | 0.9010 | 0.5319 | 0.4815 | 0.4556 |
 | KELLER (step80, 102.27M tham số) | 0.8772 | 0.9161 | 0.9495 | 0.6164 | 0.4889 | 0.4667 |
-| RRF BM25 + LEAD (alpha = 0.25) | 0.7978 | 0.8494 | 0.9044 | 0.5372 | 0.4815 | 0.4444 |
+| RRF BM25 + LEAD (alpha = 0.05, khóa từ dev) | 0.7953 | 0.8490 | 0.9009 | 0.5312 | 0.4815 | 0.4556 |
+| RRF BM25 + LEAD (alpha = 0.25, hậu kiểm) | 0.7978 | 0.8494 | 0.9044 | 0.5372 | 0.4815 | 0.4444 |
 | ScoreFusion BM25 + LEAD (alpha = 0.05) | 0.7999 | 0.8492 | 0.9020 | 0.5351 | 0.4815 | 0.4519 |
-| RRF BM25 + KELLER (alpha = 0.25) | 0.8705 | 0.9066 | 0.9431 | 0.5988 | 0.4741 | 0.4667 |
+| RRF BM25 + KELLER (alpha = 0.25, lưới 0.25) | 0.8705 | 0.9066 | 0.9431 | 0.5988 | 0.4741 | 0.4667 |
 | RRF BM25 + KELLER (alpha = 0.05) | 0.8773 | 0.9144 | 0.9496 | 0.6167 | 0.4889 | 0.4667 |
+| RRF LEAD + KELLER (alpha = 0.50, đỉnh Dev16 0.9241) | 0.8535 | 0.8975 | 0.9337 | 0.5994 | 0.5333 | 0.4704 |
 | ScoreFusion BM25 + KELLER (alpha = 0.15) | 0.8765 | 0.9166 | 0.9500 | 0.6060 | 0.4444 | 0.4593 |
-| RRF 3 mô hình (0.10, 0.30, 0.60) | 0.8655 | 0.9074 | 0.9383 | 0.5966 | 0.5185 | 0.4667 |
+| RRF 3 mô hình (0.10, 0.30, 0.60, ép w_BM25 > 0) | 0.8655 | 0.9074 | 0.9383 | 0.5966 | 0.5185 | 0.4667 |
 
 ### 3.2. Kết quả chế độ hard cho BM25 và LEAD (2.702 cặp)
 
@@ -55,23 +57,24 @@ Tất cả bảng xếp hạng dưới đây đều chạy trên tập `test27` 
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | BM25 (Train64) | 0.6931 | 0.7462 | 0.8172 | 0.4099 | 0.3556 | 0.3593 |
 | LEAD (epoch 3) | 0.7634 | 0.7969 | 0.8442 | 0.5117 | 0.4667 | 0.4519 |
-| RRF BM25 + LEAD (alpha = 0.25) | 0.7800 | 0.8252 | 0.8636 | 0.5250 | 0.4815 | 0.4370 |
+| RRF BM25 + LEAD (alpha = 0.05, khóa từ dev) | 0.7642 | 0.8005 | 0.8443 | 0.5126 | 0.4667 | 0.4519 |
+| RRF BM25 + LEAD (alpha = 0.25, hậu kiểm) | 0.7800 | 0.8252 | 0.8636 | 0.5250 | 0.4815 | 0.4370 |
 
 ### 3.3. Chi phí tính toán và phân tích hiệu quả
 
 Bước hợp nhất RRF và Score Fusion không có tham số huấn luyện và chạy trên CPU trong `0.0017` đến `0.0068` giây cho toàn bộ 27 truy vấn.
 
-Ở cặp `BM25 + LEAD`, RRF phát huy rõ ưu thế bổ trợ trên tập `hard` nhiều nhiễu (2.702 cặp) khi vượt LEAD trên 5 trên 6 độ đo (`+0.0166` NDCG@10, `+0.0283` NDCG@20, `+0.0133` MAP, `+0.0148` P@5). Do LEAD bị giới hạn 512 token nên dễ mất tình tiết ở cuối bản án, còn BM25 đọc toàn văn `ajjbqk` nên hỗ trợ lọc ứng viên nhiễu hiệu quả.
+Ở cặp `BM25 + LEAD`, giao thức chuẩn khóa `alpha = 0.05` từ `dev16` cho mức cải thiện nhẹ `+0.0008` NDCG@10 ở chế độ `hard` (`0.7642` so với `0.7634`), giữ nguyên ở `easy` (`0.7953`). Trong phân tích hậu kiểm nhạy cảm tham số, `alpha = 0.25` trên `hard` đạt `0.7800` (tăng nhờ BM25 đọc toàn văn `ajjbqk` bổ trợ cho LEAD giới hạn 512 token, nhưng không đạt trên `dev16` nên chỉ ghi nhận làm đối chứng phụ).
 
-Ở cặp `BM25 + KELLER`, do hai mô hình chênh lệch chất lượng lớn (`0.7141` so với `0.8772`), việc đặt trọng số `alpha = 0.25` khiến các truy vấn BM25 nhiễu mạnh (như truy vấn 1355 giảm `0.1409`) kéo điểm trung bình xuống nhẹ (`0.8705`), dù RRF vẫn thắng trên 14 trên 27 truy vấn. Hạ `alpha = 0.05` giữ nguyên hiệu năng KELLER (`0.8773`), còn chuẩn hóa điểm Min-Max đạt cao hơn RRF trên tập `dev16` (`0.9203` tại `alpha = 0.15`). Tổ hợp ba mô hình `RRF3` đạt `P@5 = 0.5185` cao nhất toàn bảng trên `test27`, vượt BM25 (`p = 0.0001`) và LEAD (`p = 0.0434`) có ý nghĩa thống kê.
+Ở cặp `BM25 + KELLER`, do hai mô hình chênh lệch chất lượng lớn (`0.7141` so với `0.8772`), việc đặt trọng số `alpha = 0.25` khiến các truy vấn BM25 nhiễu mạnh (như truy vấn 1355 giảm `0.1409`) kéo điểm trung bình xuống nhẹ (`0.8705`), dù RRF vẫn thắng trên 14 trên 27 truy vấn. Hạ `alpha = 0.05` giữ nguyên hiệu năng KELLER (`0.8773`), còn chuẩn hóa điểm Min-Max đạt cao hơn RRF trên tập `dev16` (`0.9203` tại `alpha = 0.15`). Trên lưới đều bước `0.25` cho ba mô hình trên `dev16`, nghiệm tối ưu là `(0.00, 0.50, 0.50)` (`LEAD + KELLER`, `0.9241` NDCG@10), đạt `P@5 = 0.5333` và `P@10 = 0.4704` cao nhất toàn bảng trên `test27` (`p = 0.0190` so với LEAD). Khi ép `BM25 > 0`, `RRF3(0.10, 0.30, 0.60)` đạt `P@5 = 0.5185` và vượt LEAD có ý nghĩa thống kê (`p = 0.0434`).
 
 ## 4. Những ý nghĩa rút ra được sau quá trình thực hiện
 
 1. **Giá trị của việc chuẩn hóa giao thức ngay từ đầu**: Khi nhóm nhiều người triển khai các mô hình khác nhau (BM25, LEAD, KELLER), mỗi mô hình sinh ra định dạng điểm, thang điểm và quy tắc hòa điểm riêng. Việc thống nhất bộ đọc đa định dạng, khóa tập ứng viên bằng mã băm SHA-256 và đối chiếu qua một bộ chấm điểm duy nhất (`scripts/evaluate.py`) loại bỏ hoàn toàn sai lệch số liệu khi tổng hợp.
-2. **Hiểu rõ điều kiện phát huy tác dụng của phương pháp lai**: Thực nghiệm chứng minh RRF không tự động thắng trong mọi tình huống. Khi hai mô hình chênh lệch chất lượng quá lớn (`BM25` và `KELLER`), hợp nhất thứ hạng dễ đưa nhiễu vào top đầu nếu trọng số không phù hợp. Ngược lại, khi hai mô hình có khoảng cách hẹp hơn và bổ trợ được cho nhau về độ dài văn bản (`BM25` đọc toàn văn kết hợp `LEAD` giới hạn 512 token ở chế độ `hard`), RRF cải thiện rõ rệt trên 5 trên 6 độ đo.
+2. **Hiểu rõ điều kiện phát huy tác dụng của phương pháp lai**: Thực nghiệm chứng minh RRF không tự động thắng trong mọi tình huống. Khi hai mô hình chênh lệch chất lượng quá lớn (`BM25` và `KELLER`), hợp nhất thứ hạng dễ đưa nhiễu vào top đầu nếu trọng số không phù hợp. Ngược lại, khi ghép hai mô hình neural có thế mạnh bổ trợ nhau (`LEAD + KELLER`, `alpha = 0.50`), RRF đạt đỉnh `0.9241` trên `dev16` và đạt `P@5 = 0.5333`, `P@10 = 0.4704` cao nhất trên `test27`.
 3. **Đánh đổi giữa chất lượng và chi phí tính toán**: Các mô hình học sâu và LLM cần hàng chục triệu đến hàng trăm triệu tham số cùng nhiều giờ huấn luyện trên GPU. Trong khi đó, bước hậu xử lý hợp nhất RRF và Score Fusion không cần huấn luyện thêm tham số và chỉ tốn vài mili giây trên CPU, phù hợp làm tầng kết hợp nhẹ cho hệ thống tìm kiếm pháp lý thực tế.
 4. **Tính minh bạch và kiểm chứng trong thực nghiệm học máy**: Việc tách riêng tập chọn tham số (`dev16`) với tập đánh giá độc lập (`test27`), chạy kiểm định thống kê Paired Permutation Test ($p$-value) thay vì chỉ nhìn điểm trung bình, và báo cáo trung thực cả các trường hợp suy giảm giúp kết luận nghiên cứu chặt chẽ và đáng tin cậy hơn.
 
 ## 5. Trạng thái bàn giao
 
-Báo cáo phân tích lỗi chi tiết theo từng truy vấn nằm tại `docs/experiments/RRF_final_report.md` và `docs/experiments/RRF_bm25_keller.md`. Toàn bộ mã nguồn biên dịch sạch qua `compileall`, vượt qua 55 trên 55 ca kiểm thử và sẵn sàng tạo Pull Request hợp nhất nhánh `feat/rrf` vào `main`.
+Báo cáo phân tích lỗi chi tiết theo từng truy vấn nằm tại `docs/experiments/RRF_final_report.md`, `docs/experiments/RRF_bm25_keller.md` và `docs/experiments/RRF_phan_tich_loi.md`. Toàn bộ mã nguồn biên dịch sạch qua `compileall`, vượt qua 75 trên 75 ca kiểm thử tự động và sẵn sàng hợp nhất vào `main`.

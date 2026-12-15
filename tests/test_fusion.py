@@ -60,6 +60,13 @@ class FusionTests(unittest.TestCase):
         res = multi_rrf([r1, r2, r3], weights=[1.0, 1.0, 1.0], k=60)
         self.assertEqual([x.candidate_id for x in res.rankings["q1"]], ["2", "1", "3"])
 
+        # Order invariance via math.fsum: permuting input lists yields identical float scores
+        res_perm = multi_rrf([r3, r1, r2], weights=[1.0, 1.0, 1.0], k=60)
+        self.assertEqual(
+            [x.score for x in res.rankings["q1"]],
+            [x.score for x in res_perm.rankings["q1"]],
+        )
+
     def test_score_fusion_minmax_and_constant_scores(self):
         bm25 = {
             "q1": [RankedItem("10", 1, 200.0), RankedItem("2", 2, 100.0)],

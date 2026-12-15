@@ -1,4 +1,4 @@
-"""Generate a self-contained static HTML demo and JSON payload for BM25, Neural, and RRF."""
+"""Generate a self-contained static HTML demo and JSON payload for any two-system RRF comparison."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -14,27 +15,29 @@ if str(ROOT) not in sys.path:
 from src.rrf.metrics import evaluate_per_query, evaluate_rankings
 from src.rrf.schema import LabelMap, RankingMap, load_labels, load_rankings, normalize_id
 
-CASE_STUDY_NOTES: dict[str, str] = {
-    "3862": (
-        "Ca điển hình RRF thắng (+0.0361 NDCG@10): Vụ án đa tội danh dài 655 ký tự "
-        "(giam giữ trái phép và cướp tài sản). Đồng thuận giữa BM25 và KELLER đẩy các "
-        "án lệ mang đủ cả hai hành vi lên đầu bảng."
-    ),
-    "25": (
-        "Ca BM25 bổ trợ mạnh (+0.0271 NDCG@10): Truy vấn ngắn (196 ký tự), nêu rõ "
-        "chức danh đặc thù (Bí thư chi bộ thôn) và số tiền nhận hối lộ 339.000 tệ. "
-        "BM25 đạt 1.0000 giúp sửa lỗi khái quát hóa giữa hai tội danh hối lộ của KELLER."
-    ),
-    "1355": (
-        "Ca điển hình RRF thua (-0.1409 NDCG@10): Truy vấn lừa đảo tiền thuê ki-ốt "
-        "đường sắt chứa nhiều từ khóa hành chính (phân cục đường sắt, nghỉ hưu). "
-        "BM25 bị nhiễu từ vựng (0.3482) nên kéo tụt kết quả đúng của KELLER (0.6508)."
-    ),
-    "4852": (
-        "Ca BM25 nhiễu bối cảnh (-0.0668 NDCG@10): Truy vấn hủy hoại tài sản có phần "
-        "lịch sử giao khoán đất từ năm 1985. BM25 khớp nhầm sang tranh chấp dân sự, "
-        "trong khi sub-facts của KELLER lọc đúng hành vi phá hoại."
-    ),
+CASE_STUDY_NOTES: dict[tuple[str, str], dict[str, str]] = {
+    ("bm25", "keller"): {
+        "3862": (
+            "Ca điển hình RRF thắng (+0.0361 NDCG@10): Vụ án đa tội danh dài 655 ký tự "
+            "(giam giữ trái phép và cướp tài sản). Đồng thuận giữa BM25 và KELLER đẩy các "
+            "án lệ mang đủ cả hai hành vi lên đầu bảng."
+        ),
+        "25": (
+            "Ca BM25 bổ trợ mạnh (+0.0271 NDCG@10): Truy vấn ngắn (196 ký tự), nêu rõ "
+            "chức danh đặc thù (Bí thư chi bộ thôn) và số tiền nhận hối lộ 339.000 tệ. "
+            "BM25 đạt 1.0000 giúp sửa lỗi khái quát hóa giữa hai tội danh hối lộ của KELLER."
+        ),
+        "1355": (
+            "Ca điển hình RRF thua (-0.1409 NDCG@10): Truy vấn lừa đảo tiền thuê ki-ốt "
+            "đường sắt chứa nhiều từ khóa hành chính (phân cục đường sắt, nghỉ hưu). "
+            "BM25 bị nhiễu từ vựng (0.3482) nên kéo tụt kết quả đúng của KELLER (0.6508)."
+        ),
+        "4852": (
+            "Ca BM25 nhiễu bối cảnh (-0.0668 NDCG@10): Truy vấn hủy hoại tài sản có phần "
+            "lịch sử giao khoán đất từ năm 1985. BM25 khớp nhầm sang tranh chấp dân sự, "
+            "trong khi sub-facts của KELLER lọc đúng hành vi phá hoại."
+        ),
+    }
 }
 
 
@@ -66,29 +69,93 @@ def _load_query_meta(query_path: Path | None) -> dict[str, dict[str, object]]:
     return meta
 
 
+def _load_candidate_snippets(
+    candidates_dir: Path | None,
+    needed_pairs: set[tuple[str, str]],
+    max_chars: int = 260,
+) -> dict[tuple[str, str], dict[str, str]]:
+    """Optionally load candidate title and fact snippet from local LeCaRD files or zips."""
+    if candidates_dir is None or not candidates_dir.exists() or not needed_pairs:
+        return {}
+    snippets: dict[tuple[str, str], dict[str, str]] = {}
+
+    for json_file in candidates_dir.rglob("*.json"):
+        qid = json_file.parent.name
+        cid = json_file.stem
+        key = (qid, cid)
+        if key in needed_pairs and key not in snippets:
+            try:
+                data = json.loads(json_file.read_text(encoding="utf-8-sig"))
+                fact = str(data.get("ajjbqk") or "").strip()
+                if len(fact) > max_chars:
+                    fact = fact[:max_chars].rstrip() + "..."
+                snippets[key] = {
+                    "title": str(data.get("ajName") or "").strip(),
+                    "snippet": fact,
+                }
+            except (OSError, json.JSONDecodeError):
+                continue
+
+    for zip_path in sorted(candidates_dir.glob("*.zip")):
+        if len(snippets) == len(needed_pairs):
+            break
+        try:
+            with ZipFile(zip_path) as zf:
+                for member in zf.namelist():
+                    p = Path(member)
+                    if p.suffix != ".json":
+                        continue
+                    key = (p.parent.name, p.stem)
+                    if key in needed_pairs and key not in snippets:
+                        data = json.loads(zf.read(member).decode("utf-8-sig", errors="replace"))
+                        fact = str(data.get("ajjbqk") or "").strip()
+                        if len(fact) > max_chars:
+                            fact = fact[:max_chars].rstrip() + "..."
+                        snippets[key] = {
+                            "title": str(data.get("ajName") or "").strip(),
+                            "snippet": fact,
+                        }
+        except (OSError, KeyError, json.JSONDecodeError):
+            continue
+    return snippets
+
+
 def build_demo_payload(
     bm25: RankingMap,
     neural: RankingMap,
     rrf: RankingMap,
     labels: LabelMap | None = None,
     query_meta: dict[str, dict[str, object]] | None = None,
+    candidates_dir: Path | None = None,
+    a_name: str = "BM25",
     neural_name: str = "Neural",
     rrf_label: str = "RRF",
     top_k: int = 10,
+    include_raw: bool = False,
 ) -> dict[str, object]:
     """Build JSON payload consumed by both the static HTML demo and Streamlit app."""
     common_qids = [qid for qid in rrf.keys() if qid in bm25 and qid in neural]
     label_map = labels or {}
     qmeta_map = query_meta or {}
+    pair_notes = CASE_STUDY_NOTES.get((a_name.lower(), neural_name.lower()), {})
+
+    cand_snippets: dict[tuple[str, str], dict[str, str]] = {}
+    if include_raw:
+        needed_pairs: set[tuple[str, str]] = set()
+        for qid in common_qids:
+            for rmap in (bm25, neural, rrf):
+                for item in rmap[qid][:top_k]:
+                    needed_pairs.add((qid, item.candidate_id))
+        cand_snippets = _load_candidate_snippets(candidates_dir, needed_pairs)
 
     summary_metrics: dict[str, dict[str, float]] | None = None
-    pq_bm25_map = {}
-    pq_neural_map = {}
+    pq_a_map = {}
+    pq_b_map = {}
     pq_rrf_map = {}
 
     if label_map and all(qid in label_map for qid in common_qids) and common_qids:
-        b_sum = evaluate_rankings(bm25, label_map, method="BM25", query_ids=common_qids, mode="easy")
-        n_sum = evaluate_rankings(
+        a_sum = evaluate_rankings(bm25, label_map, method=a_name, query_ids=common_qids, mode="easy")
+        b_sum = evaluate_rankings(
             neural, label_map, method=neural_name, query_ids=common_qids, mode="easy"
         )
         r_sum = evaluate_rankings(
@@ -96,16 +163,16 @@ def build_demo_payload(
         )
         summary_metrics = {
             "bm25": {
+                "ndcg@10": round(a_sum.ndcg_10, 4),
+                "ndcg@30": round(a_sum.ndcg_30, 4),
+                "map": round(a_sum.map_score, 4),
+                "p@5": round(a_sum.p_5, 4),
+            },
+            "neural": {
                 "ndcg@10": round(b_sum.ndcg_10, 4),
                 "ndcg@30": round(b_sum.ndcg_30, 4),
                 "map": round(b_sum.map_score, 4),
                 "p@5": round(b_sum.p_5, 4),
-            },
-            "neural": {
-                "ndcg@10": round(n_sum.ndcg_10, 4),
-                "ndcg@30": round(n_sum.ndcg_30, 4),
-                "map": round(n_sum.map_score, 4),
-                "p@5": round(n_sum.p_5, 4),
             },
             "rrf": {
                 "ndcg@10": round(r_sum.ndcg_10, 4),
@@ -114,10 +181,10 @@ def build_demo_payload(
                 "p@5": round(r_sum.p_5, 4),
             },
         }
-        pq_bm25_map = {
+        pq_a_map = {
             m.query_id: m for m in evaluate_per_query(bm25, label_map, query_ids=common_qids, mode="easy")
         }
-        pq_neural_map = {
+        pq_b_map = {
             m.query_id: m
             for m in evaluate_per_query(neural, label_map, query_ids=common_qids, mode="easy")
         }
@@ -127,36 +194,39 @@ def build_demo_payload(
 
     queries_payload: list[dict[str, object]] = []
     for qid in common_qids:
-        bm25_rank_of = {item.candidate_id: item.rank for item in bm25[qid]}
-        neural_rank_of = {item.candidate_id: item.rank for item in neural[qid]}
+        a_rank_of = {item.candidate_id: item.rank for item in bm25[qid]}
+        b_rank_of = {item.candidate_id: item.rank for item in neural[qid]}
         q_labels = label_map.get(qid, {})
 
         def _serialize(items, source: str):
             rows = []
             for item in items[:top_k]:
                 cid = item.candidate_id
-                rel = q_labels.get(cid)
+                rel = q_labels.get(cid) if include_raw else None
+                snip = cand_snippets.get((qid, cid), {}) if include_raw else {}
                 row = {
                     "candidate_id": cid,
                     "rank": item.rank,
                     "score": round(item.score, 6) if item.score is not None else None,
                     "label": rel,
+                    "title": snip.get("title", ""),
+                    "snippet": snip.get("snippet", ""),
                 }
                 if source == "rrf":
-                    rb = bm25_rank_of.get(cid)
-                    rn = neural_rank_of.get(cid)
-                    row["delta_bm25"] = (rb - item.rank) if rb is not None else None
-                    row["delta_neural"] = (rn - item.rank) if rn is not None else None
+                    ra = a_rank_of.get(cid)
+                    rb = b_rank_of.get(cid)
+                    row["delta_bm25"] = (ra - item.rank) if ra is not None else None
+                    row["delta_neural"] = (rb - item.rank) if rb is not None else None
                 rows.append(row)
             return rows
 
         q_metrics = None
         outcome = "all"
         if qid in pq_rrf_map:
-            b_m = pq_bm25_map[qid]
-            n_m = pq_neural_map[qid]
+            a_m = pq_a_map[qid]
+            b_m = pq_b_map[qid]
             r_m = pq_rrf_map[qid]
-            delta = round(r_m.ndcg_10 - n_m.ndcg_10, 6)
+            delta = round(r_m.ndcg_10 - b_m.ndcg_10, 6)
             if delta > 1e-6:
                 outcome = "win"
             elif delta < -1e-6:
@@ -164,22 +234,22 @@ def build_demo_payload(
             else:
                 outcome = "tie"
             q_metrics = {
-                "bm25_ndcg10": round(b_m.ndcg_10, 4),
-                "neural_ndcg10": round(n_m.ndcg_10, 4),
+                "bm25_ndcg10": round(a_m.ndcg_10, 4),
+                "neural_ndcg10": round(b_m.ndcg_10, 4),
                 "rrf_ndcg10": round(r_m.ndcg_10, 4),
                 "delta_vs_neural": round(delta, 4),
-                "bm25_map": round(b_m.map_score, 4),
-                "neural_map": round(n_m.map_score, 4),
+                "bm25_map": round(a_m.map_score, 4),
+                "neural_map": round(b_m.map_score, 4),
                 "rrf_map": round(r_m.map_score, 4),
             }
 
-        info = qmeta_map.get(qid, {})
+        info = qmeta_map.get(qid, {}) if include_raw else {}
         queries_payload.append(
             {
                 "query_id": qid,
-                "crime": info.get("crime", []),
-                "text": info.get("text", "(Chưa nạp nội dung văn bản query.json)"),
-                "analysis_note": CASE_STUDY_NOTES.get(qid, ""),
+                "crime": info.get("crime", []) if include_raw else [],
+                "text": info.get("text", "") if include_raw else "",
+                "analysis_note": pair_notes.get(qid, ""),
                 "outcome": outcome,
                 "metrics": q_metrics,
                 "bm25": _serialize(bm25[qid], "bm25"),
@@ -189,6 +259,7 @@ def build_demo_payload(
         )
 
     return {
+        "a_name": a_name,
         "neural_name": neural_name,
         "rrf_label": rrf_label,
         "top_k": top_k,
@@ -198,16 +269,18 @@ def build_demo_payload(
     }
 
 
-def render_demo_html(payload: dict[str, object], neural_name: str = "Neural") -> str:
+def render_demo_html(payload: dict[str, object]) -> str:
     """Render a zero-dependency standalone HTML page."""
     data_json = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
+    a_name = str(payload.get("a_name", "BM25"))
+    neural_name = str(payload.get("neural_name", "Neural"))
     rrf_label = str(payload.get("rrf_label", "RRF"))
     return f"""<!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LeCaRD RRF Retrieval Demo</title>
+  <title>LeCaRD RRF Retrieval Demo ({a_name} + {neural_name})</title>
   <style>
     :root {{
       --bg: #f6f8fa; --card: #ffffff; --border: #d0d7de;
@@ -229,8 +302,10 @@ def render_demo_html(payload: dict[str, object], neural_name: str = "Neural") ->
     .grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; }}
     .col {{ background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }}
     .col h3 {{ margin: 0 0 12px; font-size: 16px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }}
-    .item {{ display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px dashed #eaeef2; font-size: 13px; }}
+    .item {{ padding: 8px 0; border-bottom: 1px dashed #eaeef2; font-size: 13px; }}
     .item:last-child {{ border-bottom: none; }}
+    .item-head {{ display: flex; justify-content: space-between; align-items: center; }}
+    .snip {{ margin-top: 4px; font-size: 12px; color: var(--muted); line-height: 1.45; }}
     .badge {{ padding: 2px 7px; border-radius: 12px; color: #fff; font-weight: 600; font-size: 11px; }}
     .rel-3 {{ background: var(--rel3); }} .rel-2 {{ background: var(--rel2); }}
     .rel-1 {{ background: var(--rel1); }} .rel-0 {{ background: var(--rel0); }}
@@ -244,7 +319,7 @@ def render_demo_html(payload: dict[str, object], neural_name: str = "Neural") ->
     <div class="header">
       <div>
         <h2 style="margin:0;">Legal Case Retrieval — RRF Comparison Demo</h2>
-        <div style="color:var(--muted);font-size:13px;">So sánh Top-{payload["top_k"]} giữa BM25, {neural_name} và {rrf_label} ({payload["query_count"]} truy vấn)</div>
+        <div style="color:var(--muted);font-size:13px;">So sánh Top-{payload["top_k"]} giữa {a_name}, {neural_name} và {rrf_label} ({payload["query_count"]} truy vấn)</div>
       </div>
       <div class="controls">
         <label for="fselect"><strong>Lọc kết quả:</strong></label>
@@ -267,7 +342,7 @@ def render_demo_html(payload: dict[str, object], neural_name: str = "Neural") ->
       <div id="qmetrics" class="q-metrics"></div>
     </div>
     <div class="grid">
-      <div class="col"><h3>BM25</h3><div id="col-bm25"></div></div>
+      <div class="col"><h3>{a_name}</h3><div id="col-bm25"></div></div>
       <div class="col"><h3>{neural_name}</h3><div id="col-neural"></div></div>
       <div class="col"><h3>{rrf_label}</h3><div id="col-rrf"></div></div>
     </div>
@@ -286,7 +361,7 @@ def render_demo_html(payload: dict[str, object], neural_name: str = "Neural") ->
             <tr><th>Phương pháp</th><th>NDCG@10</th><th>NDCG@30</th><th>MAP</th><th>P@5</th></tr>
           </thead>
           <tbody>
-            <tr><td>BM25</td><td>${{sm.bm25["ndcg@10"].toFixed(4)}}</td><td>${{sm.bm25["ndcg@30"].toFixed(4)}}</td><td>${{sm.bm25.map.toFixed(4)}}</td><td>${{sm.bm25["p@5"].toFixed(4)}}</td></tr>
+            <tr><td>${{PAYLOAD.a_name}}</td><td>${{sm.bm25["ndcg@10"].toFixed(4)}}</td><td>${{sm.bm25["ndcg@30"].toFixed(4)}}</td><td>${{sm.bm25.map.toFixed(4)}}</td><td>${{sm.bm25["p@5"].toFixed(4)}}</td></tr>
             <tr><td>${{PAYLOAD.neural_name}}</td><td>${{sm.neural["ndcg@10"].toFixed(4)}}</td><td>${{sm.neural["ndcg@30"].toFixed(4)}}</td><td>${{sm.neural.map.toFixed(4)}}</td><td>${{sm.neural["p@5"].toFixed(4)}}</td></tr>
             <tr><td>${{PAYLOAD.rrf_label}}</td><td>${{sm.rrf["ndcg@10"].toFixed(4)}}</td><td>${{sm.rrf["ndcg@30"].toFixed(4)}}</td><td>${{sm.rrf.map.toFixed(4)}}</td><td>${{sm.rrf["p@5"].toFixed(4)}}</td></tr>
           </tbody>
@@ -308,10 +383,14 @@ def render_demo_html(payload: dict[str, object], neural_name: str = "Neural") ->
     function renderList(elId, rows, isRrf) {{
       const el = document.getElementById(elId);
       el.innerHTML = rows.map(r => {{
-        const deltas = isRrf ? fmtDelta(r.delta_bm25, "BM25") + fmtDelta(r.delta_neural, "NN") : "";
+        const deltas = isRrf ? fmtDelta(r.delta_bm25, PAYLOAD.a_name) + fmtDelta(r.delta_neural, PAYLOAD.neural_name) : "";
+        const details = r.snippet ? `<details class="snip"><summary>Xem trích đoạn tình tiết</summary><p style="margin:4px 0 0;">${{r.snippet}}</p></details>` : "";
         return `<div class="item">
-          <div><strong>#${{r.rank}}</strong> · Case <code>${{r.candidate_id}}</code>${{deltas}}</div>
-          <div>${{badge(r.label)}}</div>
+          <div class="item-head">
+            <div><strong>#${{r.rank}}</strong> · Case <code>${{r.candidate_id}}</code>${{deltas}}</div>
+            <div>${{badge(r.label)}}</div>
+          </div>
+          ${{details}}
         </div>`;
       }}).join("");
     }}
@@ -350,8 +429,8 @@ def render_demo_html(payload: dict[str, object], neural_name: str = "Neural") ->
       if (q.metrics) {{
         const sign = q.metrics.delta_vs_neural >= 0 ? "+" : "";
         qm.innerHTML = `
-          <span><strong>NDCG@10:</strong> BM25=${{q.metrics.bm25_ndcg10.toFixed(4)}} | ${{PAYLOAD.neural_name}}=${{q.metrics.neural_ndcg10.toFixed(4)}} | RRF=${{q.metrics.rrf_ndcg10.toFixed(4)}} (${{sign}}${{q.metrics.delta_vs_neural.toFixed(4)}})</span>
-          <span><strong>MAP:</strong> BM25=${{q.metrics.bm25_map.toFixed(4)}} | ${{PAYLOAD.neural_name}}=${{q.metrics.neural_map.toFixed(4)}} | RRF=${{q.metrics.rrf_map.toFixed(4)}}</span>`;
+          <span><strong>NDCG@10:</strong> ${{PAYLOAD.a_name}}=${{q.metrics.bm25_ndcg10.toFixed(4)}} | ${{PAYLOAD.neural_name}}=${{q.metrics.neural_ndcg10.toFixed(4)}} | RRF=${{q.metrics.rrf_ndcg10.toFixed(4)}} (${{sign}}${{q.metrics.delta_vs_neural.toFixed(4)}})</span>
+          <span><strong>MAP:</strong> ${{PAYLOAD.a_name}}=${{q.metrics.bm25_map.toFixed(4)}} | ${{PAYLOAD.neural_name}}=${{q.metrics.neural_map.toFixed(4)}} | RRF=${{q.metrics.rrf_map.toFixed(4)}}</span>`;
       }} else {{
         qm.innerHTML = "";
       }}
@@ -372,14 +451,21 @@ def render_demo_html(payload: dict[str, object], neural_name: str = "Neural") ->
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Build static HTML demo and JSON payload for RRF.")
-    parser.add_argument("--bm25", type=Path, required=True)
-    parser.add_argument("--neural", type=Path, required=True)
-    parser.add_argument("--rrf", type=Path, required=True)
+    parser.add_argument("--bm25", type=Path, required=True, help="First ranking file (e.g., BM25 or LEAD)")
+    parser.add_argument("--neural", type=Path, required=True, help="Second ranking file (e.g., KELLER or LEAD)")
+    parser.add_argument("--rrf", type=Path, required=True, help="Fused RRF ranking file")
     parser.add_argument("--labels", type=Path, default=None)
     parser.add_argument("--queries", type=Path, default=None)
+    parser.add_argument("--candidates-dir", type=Path, default=ROOT / "data" / "LeCaRD" / "candidates")
+    parser.add_argument("--a-name", type=str, default="BM25")
     parser.add_argument("--neural-name", type=str, default="KELLER")
     parser.add_argument("--rrf-label", type=str, default="RRF (k=60, alpha=0.25)")
     parser.add_argument("--top-k", type=int, default=10)
+    parser.add_argument(
+        "--include-raw",
+        action="store_true",
+        help="Include raw query text, crime tags, candidate labels and snippets in output JSON/HTML (keep off for Git).",
+    )
     parser.add_argument("--out", type=Path, default=ROOT / "demo" / "index.html")
     parser.add_argument(
         "--out-json",
@@ -404,11 +490,14 @@ def main(argv: list[str] | None = None) -> int:
         rrf,
         labels=labels,
         query_meta=qmeta,
+        candidates_dir=args.candidates_dir,
+        a_name=args.a_name,
         neural_name=args.neural_name,
         rrf_label=args.rrf_label,
         top_k=args.top_k,
+        include_raw=args.include_raw,
     )
-    html = render_demo_html(payload, neural_name=args.neural_name)
+    html = render_demo_html(payload)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(html, encoding="utf-8")
 

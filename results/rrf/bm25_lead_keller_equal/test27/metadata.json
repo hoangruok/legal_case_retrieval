@@ -1,0 +1,69 @@
+{
+  "method": "RRF",
+  "rrf_k": 60,
+  "weights": {
+    "BM25": 1.0,
+    "LEAD": 1.0,
+    "KELLER": 1.0
+  },
+  "weight_source": "equal",
+  "selection_sha256": null,
+  "runs": {
+    "BM25": {
+      "path": "results/bm25/train64/test27/easy",
+      "ranking_sha256": "13630af4172ad64295ed90ff7fdbfad8a9d560f69b6f7bbed1b6d4775451f4c2",
+      "method": "bm25_from_scratch",
+      "checkpoint": null
+    },
+    "LEAD": {
+      "path": "results/LEAD/test27_easy_epoch3",
+      "ranking_sha256": "3bc80f968bced64887eab00c1f348e3796b02cf1d6c98e9037c85b71b944b472",
+      "method": "LEAD",
+      "checkpoint": "dpr_biencoder.2"
+    },
+    "KELLER": {
+      "path": "results/KELLER/test27_easy_step80",
+      "ranking_sha256": "31e43cda53d33781d40c92e11a70eb3162d6832e87a76bb21cf6d7981cadb9da",
+      "method": "KELLER",
+      "checkpoint": "step80"
+    }
+  },
+  "subset": "test",
+  "evaluation_mode": "easy",
+  "query_ids": [
+    "3814",
+    "2186",
+    "2361",
+    "28",
+    "25",
+    "3862",
+    "2430",
+    "4023",
+    "21",
+    "2403",
+    "3",
+    "16",
+    "3746",
+    "27",
+    "5223",
+    "330",
+    "1355",
+    "4852",
+    "6700",
+    "2143",
+    "3342",
+    "1405",
+    "2132",
+    "1972",
+    "6909",
+    "2331",
+    "6046"
+  ],
+  "query_count": 27,
+  "split_sha256": "c09e8fdde525267713948eabecbe90e59e3e28f42448846856b6c354bee9d289",
+  "manifest_sha256": "da8e9c5dad08832e47ae731ef98e90f15d5f0633b45392221ca2b3069635d4cd",
+  "score_type": "weighted_rrf",
+  "trainable_parameters": 0,
+  "fusion_seconds": 0.0010862999770324677,
+  "tie_break": "candidate_id_numeric_ascending"
+}
