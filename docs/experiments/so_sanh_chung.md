@@ -18,6 +18,17 @@ BM25 fit thống kê trên ứng viên Train64 và chọn `k1=1.5`, `b=0.25` the
 
 Easy và hard của LEAD đều khớp đầy đủ pool theo manifest. Score của cùng một cặp trong hai chế độ khớp tuyệt đối. Sau khi chuyển score thành ranking và chấm lại, sáu metric của từng query và sáu giá trị trung bình Test27 đều khớp file Huy gửi ở cả hai chế độ. Sáu metric trung bình Dev16 easy khớp checkpoint epoch 3 được chọn. [Kết quả chấm LEAD](../../results/evaluation/).
 
+## RRF trên Test27 easy
+
+RRF ghép ranking đã lưu của các phương pháp trên, không train thêm; k = 60. Dòng chính là RRF LEAD+KELLER: trên Dev16, lưới trọng số ba mô hình bước 0,25 cho BM25 trọng số 0, nên BM25 được bỏ và trọng số được chọn lại trên lưới LEAD/KELLER theo NDCG@10 easy Dev16. Bộ được chọn là LEAD 0,5 · KELLER 0,5, đạt NDCG@10 Dev16 0,9241 so với 0,9091 của KELLER.
+
+| Phương pháp | NDCG@10 | NDCG@20 | NDCG@30 | MAP | P@5 | P@10 |
+|---|---:|---:|---:|---:|---:|---:|
+| RRF LEAD+KELLER, chọn trên Dev16 | 0,8535 | 0,8975 | 0,9337 | 0,5994 | 0,5333 | 0,4704 |
+| RRF BM25+LEAD+KELLER, trọng số bằng nhau | 0,8380 | 0,8820 | 0,9267 | 0,5750 | 0,5037 | 0,4556 |
+
+Trên Test27, dòng chính thấp hơn KELLER ở NDCG@10 (−0,0236; p = 0,225) và MAP, cao hơn ở P@5 và P@10. Với 27 query và chưa hiệu chỉnh đa so sánh, chưa đủ bằng chứng để nói dòng chính khác KELLER. Các bản RRF có BM25, kiểm định và giới hạn nằm trong [tài liệu RRF](../rrf.md); phân tích từng query nằm trong [phân tích lỗi RRF](RRF_phan_tich_loi.md). [Kết quả chấm dòng chính](../../results/evaluation/rrf_lead_keller_test27_easy/summary.json).
+
 ## Ví dụ phân tích lỗi Test27 easy
 
 | Query | BM25 NDCG@10 | LEAD NDCG@10 | KELLER NDCG@10 |
@@ -36,6 +47,7 @@ Easy và hard của LEAD đều khớp đầy đủ pool theo manifest. Score c�
 | BM25 | Thống kê từ 5.780 văn bản ứng viên duy nhất gắn với Train64 | CPU Ryzen 7 7735HS; đo lại toàn bộ lệnh fit mất 138,372 giây | Không có tham số mạng học được; `k1`, `b` được chọn trên dev |
 | LEAD | `xs_100060_30`, 98.060 mẫu train, 2.000 mẫu dev; ba epoch | 2 GPU T4; khoảng 6 giờ/epoch, khoảng 18 giờ tổng cộng theo Huy | 252.566.016 tổng tham số và tham số được train theo Huy |
 | KELLER | LeCaRDv2; lượt train 10 epoch có 7.682 cặp train | 2 GPU T4; 8.999,64 giây cho 10 epoch | 102.267.648 tổng tham số và có `requires_grad=True`, theo thông tin Hoàng bàn giao |
+| RRF | Ranking đã lưu của LEAD và KELLER; trọng số chọn trên Dev16 | CPU Ryzen 7 7735HS; 0,6 – 1,1 ms mỗi lượt ghép, chưa tính chi phí chạy các phương pháp đầu vào | 0 |
 
 Thời gian BM25 được đo lại một lần trên máy có 15,25 GiB RAM, Windows 11, Python 3.14.7 và Jieba 0.42.1. Phép đo tính từ khi khởi chạy Python đến khi lưu xong thống kê, bao gồm đọc dữ liệu và khởi tạo tokenizer. Kết quả thống kê có hash khớp lượt benchmark. Phạm vi đo chi tiết nằm trong [tài liệu BM25](../bm25.md#phần-cứng-và-thời-gian-fit).
 
