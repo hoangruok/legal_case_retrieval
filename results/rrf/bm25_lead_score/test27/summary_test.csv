@@ -1,0 +1,4 @@
+method,mode,num_queries,ndcg@10,ndcg@20,ndcg@30,map,p@5,p@10,zero_positive_queries,elapsed_seconds
+BM25,easy,27,0.714116,0.772075,0.861041,0.423825,0.385185,0.362963,0,
+LEAD,easy,27,0.79533,0.847603,0.900976,0.53191,0.481481,0.455556,0,
+ScoreFusion(alpha=0.05),easy,27,0.799861,0.849152,0.901989,0.53514,0.481481,0.451852,0,0.001726

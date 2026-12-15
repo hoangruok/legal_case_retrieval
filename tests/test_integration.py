@@ -11,6 +11,7 @@ if str(ROOT) not in sys.path:
 
 from scripts.build_demo import main as build_demo_main
 from scripts.evaluate import evaluate as official_evaluate
+from scripts.run_multi_rrf import main as run_multi_main
 from scripts.run_rrf_eval import main as run_eval_main
 from src.rrf.schema import load_candidate_pools, load_split_ids
 
@@ -83,6 +84,26 @@ class IntegrationTests(unittest.TestCase):
             )
             self.assertEqual(rc_score, 0)
             self.assertTrue((score_out_dir / "easy" / "ranking.csv").is_file())
+
+            # Verify 3-way RRF end-to-end with real BM25 + LEAD + KELLER dev16
+            multi_out_dir = tmp_dir / "multi_out"
+            rc_multi = run_multi_main(
+                [
+                    "--bm25", str(bm25_path),
+                    "--lead", str(ROOT / "results/LEAD/dev16_easy_epoch3/ranking.csv"),
+                    "--keller", str(keller_path),
+                    "--labels", str(labels_json),
+                    "--split-file", str(split_path),
+                    "--manifest", str(manifest_path),
+                    "--split", "dev",
+                    "--mode", "easy",
+                    "--weight-grid", "0.10,0.30,0.60",
+                    "--out-dir", str(multi_out_dir),
+                ]
+            )
+            self.assertEqual(rc_multi, 0)
+            self.assertTrue((multi_out_dir / "easy" / "ranking.csv").is_file())
+            self.assertTrue((multi_out_dir / "significance_dev_easy.json").is_file())
 
             # Verify official scripts/evaluate.py accepts RRF output with zero errors
             with (out_dir / "easy" / "ranking.csv").open("r", encoding="utf-8-sig", newline="") as f:
