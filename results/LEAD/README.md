@@ -1,0 +1,33 @@
+# Điểm LEAD trên LeCaRD
+
+Checkpoint được chọn trên Dev16 theo NDCG@10 easy là epoch 3 (`dpr_biencoder.2`). Bốn CSV dưới đây là điểm truy xuất gốc do notebook Kaggle [`mqh1510/notebook6710a0735d`](https://www.kaggle.com/code/mqh1510/notebook6710a0735d/output?scriptVersionId=382344693) xuất ra, cùng một checkpoint. Mỗi dòng có `query_id,candidate_id,score`; **score cao hơn được xếp trước**, đây không phải xác suất. Nếu hòa điểm, notebook xếp `candidate_id` số nhỏ hơn trước.
+
+| File | Query | Cặp | Pool |
+| --- | ---: | ---: | --- |
+| [dev16_scores_easy_epoch3.csv](dev16_scores_easy_epoch3.csv) | 16 | 483 | Ứng viên có nhãn |
+| [dev16_scores_hard_epoch3.csv](dev16_scores_hard_epoch3.csv) | 16 | 1.603 | Toàn bộ ứng viên |
+| [test27_scores_easy_epoch3.csv](test27_scores_easy_epoch3.csv) | 27 | 812 | Ứng viên có nhãn |
+| [test27_scores_hard_epoch3.csv](test27_scores_hard_epoch3.csv) | 27 | 2.702 | Toàn bộ ứng viên |
+
+Đã kiểm tra mỗi CSV có đúng tập `(query_id,candidate_id)` trong `splits/lecard_candidate_pools.json`, không trùng cặp, không thiếu cặp và mọi score đều hữu hạn. Điểm của cùng cặp trong easy và hard khớp tuyệt đối. Dùng cùng split, pool, quy ước nhãn và cách xử lý ứng viên chưa có nhãn khi chấm lại; hard xem ứng viên chưa có nhãn là không liên quan. Kết quả trước khi chấm lại nằm ở [dev16_selection.json](dev16_selection.json) và [test27_metrics.json](test27_metrics.json).
+
+## Trường dữ liệu
+
+Notebook lấy truy vấn từ `LEAD/LeCaRD/data/query/query_simplify.json`, nhưng ép `datasets.lecard_short.question_attr=q`. Đối chiếu theo `ridx` với `LEAD/LeCaRD/data/query/query.json`: đủ 107/107 ID, **0 chuỗi `q` khác nhau**. Trường `q_short` là bản tóm tắt khác `q` và không dùng trong lần đánh giá này. Phía candidate dùng trường **`ajjbqk`** (tình tiết vụ án), theo `ctx_sources.lecard_short.fact_key` của mã LEAD. Manifest của nhóm cũng khai báo `query_field=q`, `candidate_field=ajjbqk`.
+
+## Đối chiếu với paper
+
+| Nguồn và protocol | P@5 | P@10 | MAP | NDCG@10 | NDCG@20 | NDCG@30 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Nhóm, Test27 easy, epoch 3 | 48,15 | 45,56 | 53,19 | 79,53 | 84,76 | 90,10 |
+| LEAD paper, Bảng 8, Ours (70%) | 54,4 | 47,1 | 60,9 | 84,3 | 87,8 | 93,0 |
+| LEAD paper, Bảng 8, Ours (100%) | 52,3 | 47,3 | 61,8 | 84,7 | 88,2 | 93,3 |
+
+Số trong bảng là phần trăm. [Bảng 8 của paper](https://aclanthology.org/2024.emnlp-main.402.pdf) dùng LeCaRD đầy đủ ở thiết lập case-to-case; nhóm chỉ báo cáo Test27 theo split riêng và checkpoint đã chọn trên Dev16. Nhóm huấn luyện ba epoch, global batch 8, chiều dài tối đa 512 token; cấu hình paper khác. Vì vậy độ lệch trong bảng **không phải** phép đo tái lập trực tiếp trên cùng tập, và không dùng Test27 để chọn lại epoch. Lượt chạy thử 20 query trước đây đã chứa 6 query Test27, cần nêu giới hạn này khi báo cáo.
+
+## Phân tích lỗi ban đầu trên Test27 easy
+
+- **Query 28:** NDCG@10 = 0,164. Năm ứng viên đầu đều có nhãn 0; ứng viên nhãn 3 duy nhất là `31409`, ở hạng 6. Ứng viên hạng 1 `9315` nói về hối lộ liên quan đất đai, còn truy vấn nói về hành hung và ép viết giấy nợ sau tranh chấp tiền đầu tư. Có dấu hiệu mô hình ưu tiên bối cảnh bất động sản, tiền bạc hơn hành vi pháp lý quyết định. Đây là nhận định từ một cặp văn bản, cần kiểm tra thêm trước khi khái quát.
+- **Query 1355:** NDCG@10 = 0,262; hai ứng viên nhãn 3 (`50005`, `50004`) nằm ở hạng 22 và 31 trong 32 ứng viên. Ứng viên hạng 1 `32096` có nhãn 0 nhưng cùng nhắc đến đơn vị đường sắt và tiền thuê; có thể những chi tiết bề mặt này làm mô hình xếp cao. Các ứng viên nhãn 3 lại khác nhiều về bối cảnh cụ thể dù được đánh giá là liên quan về mặt pháp lý.
+
+Hai ví dụ trên chỉ mô tả thứ hạng và nội dung quan sát được; chưa kết luận nguyên nhân chắc chắn. Có thể kiểm tra tác động của giới hạn 512 token và cách chuẩn hóa văn bản trong một thí nghiệm riêng, chỉ dùng Dev16 để quyết định thay đổi.

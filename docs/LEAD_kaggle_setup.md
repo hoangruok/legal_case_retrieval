@@ -1,6 +1,6 @@
-# Chạy thử huấn luyện LEAD trên Kaggle
+# Huấn luyện và đánh giá LEAD trên Kaggle
 
-Tài liệu này ghi lại lần chạy thử code LEAD gốc trên Kaggle với GPU Tesla T4 và Python 3.13. Kết quả bên dưới chỉ xác nhận quy trình chạy được, chưa dùng để đánh giá chất lượng truy hồi.
+Tài liệu này ghi lại quá trình chạy code LEAD gốc trên Kaggle với GPU Tesla T4 và Python 3.13: từ lần chạy thử, huấn luyện đầy đủ ba epoch, đến chọn checkpoint trên Dev16 và đánh giá trên Test27. Phần chạy thử bên dưới chỉ xác nhận pipeline hoạt động; kết quả đánh giá cuối được ghi ở phần "Kết quả sau ba epoch".
 
 ## Code và dữ liệu
 
@@ -63,7 +63,7 @@ Script gốc yêu cầu 8 GPU và dùng Apex khi bật FP16. Cấu hình huấn 
 
 ### Trạng thái và giới hạn của lượt ngày 09/12
 
-- Lúc ghi nhận, chưa đánh giá đủ cả 107 query và chưa huấn luyện epoch thứ hai; cần Huy xác nhận nếu có lượt mới.
+- Đây là trạng thái **tại ngày 09/12**: lúc đó mới huấn luyện một epoch và chưa đánh giá đủ 107 query. Các lượt huấn luyện, đánh giá tiếp theo được ghi ở phần cuối tài liệu.
 - Các thay đổi tương thích dùng trong notebook đánh giá (PyTorch checkpoint loading và import AdamW) chỉ áp dụng trên bản code trong `/kaggle/working`; chưa thay đổi mã nguồn LEAD trong repository.
 - Kết quả được tạo trong phiên Kaggle; checkpoint và ranking cần được giữ lại từ output notebook nếu muốn dùng lại.
 
@@ -98,3 +98,36 @@ Input được mount ở chế độ chỉ đọc. Copy các thư mục `dpr` v�
 - Xuất CSV `query_id,candidate_id,score` cho Kiên; ghi thêm checkpoint, dữ liệu train và cấu hình suy luận. Điểm do model tính, không dùng nhãn làm score.
 - Dùng dev16 kiểm tra và chọn cấu hình. Sau khi nhóm khóa checkpoint và cách chấm mới xuất score test27; ghi rõ lượt thử 20 query trước đó đã gồm 6 query test.
 - Bảng chính dùng easy, NDCG@10/20/30 với nhãn gốc; MAP và P@5/P@10 coi nhãn 3 là liên quan. Kiên chấm bằng `scripts/evaluate.py`.
+
+## Kết quả sau ba epoch (cập nhật 2026-12-15)
+
+### Huấn luyện và nguồn checkpoint
+
+- Đã huấn luyện tổng cộng **ba epoch** trên 98.060 mẫu train LEAD `_30`; tập dev của LEAD có 2.000 mẫu. Cấu hình đã dùng: 2 GPU Tesla T4, batch size 4 trên mỗi GPU (global batch 8), gradient accumulation 1, sequence length 512, FP32, seed 42 và warm-up 306 bước. Đây là cấu hình thực tế trên Kaggle, không phải cấu hình đầy đủ của paper (batch 128, tối đa 2048 token).
+- Ba checkpoint lần lượt là `dpr_biencoder.0`, `.1`, `.2` (tương ứng epoch 1, 2, 3). Chúng nằm trong output của notebook Kaggle `mqh1510/lead-train-kaggle`, các version **1, 4, 7**. File checkpoint lớn nên không đưa vào GitHub.
+- Notebook [lead-train-kaggle.ipynb](../notebooks/LEAD/lead-train-kaggle.ipynb) ghi lại cách tải code/dữ liệu, vá tương thích và chạy train. Notebook [lead-dev-checkpoint-selection.ipynb](../notebooks/LEAD/lead-dev-checkpoint-selection.ipynb) tải lại ba checkpoint trong Kaggle, chạy Dev16 và Test27.
+
+### Chọn checkpoint trên Dev16
+
+Nhóm dùng 16 query trong `splits/lecard_split_seed42.json`, với **483 cặp query–candidate có nhãn** ở chế độ easy. Truy vấn lấy trường `q`, candidate lấy `ajjbqk`; NDCG dùng nhãn 0–3 làm gain trực tiếp. Chọn checkpoint theo **NDCG@10 easy trên Dev16**, trước khi xem điểm Test27.
+
+| Epoch | Checkpoint | NDCG@10 | NDCG@20 | NDCG@30 | MAP |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 | `dpr_biencoder.0` | 0.8511 | 0.8747 | 0.9129 | 0.6539 |
+| 2 | `dpr_biencoder.1` | 0.8569 | 0.8811 | 0.9197 | 0.6694 |
+| **3** | **`dpr_biencoder.2`** | **0.8744** | **0.8819** | **0.9253** | 0.6331 |
+
+Theo tiêu chí đã chọn, **epoch 3 thắng** dù MAP của epoch 2 cao hơn. Số đầy đủ và đường dẫn checkpoint được lưu tại [dev16_selection.json](../results/LEAD/dev16_selection.json).
+
+### Đánh giá checkpoint đã chọn trên Test27
+
+Chỉ checkpoint `dpr_biencoder.2` được chạy trên 27 query Test27. Easy chỉ xếp hạng **812 cặp có nhãn**; hard xếp hạng toàn bộ candidate, coi candidate chưa gán nhãn là không liên quan. Hai chế độ không nên so trực tiếp với kết quả từ tập hoặc quy trình chấm khác.
+
+| Chế độ | NDCG@10 | NDCG@20 | NDCG@30 | P@5 | P@10 | MAP |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Easy | 0.7953 | 0.8476 | 0.9010 | 0.4815 | 0.4556 | 0.5319 |
+| Hard | 0.7634 | 0.7969 | 0.8442 | 0.4667 | 0.4519 | 0.5117 |
+
+Kết quả trung bình và từng query được lưu tại [test27_metrics.json](../results/LEAD/test27_metrics.json). Điểm từng cặp từ checkpoint epoch 3 nằm trong bốn CSV tại [results/LEAD](../results/LEAD/README.md), gồm easy và hard cho Dev16, Test27; Kiên có thể dùng các file này để đối chiếu pool và chạy evaluator chung. Không dùng điểm Test27 để chọn lại checkpoint hay chỉnh siêu tham số. Lượt đánh giá sơ bộ 20 query ngày 09/12 đã vô tình gồm 6 query thuộc Test27, nên cần ghi rõ khi báo cáo giới hạn của phép đánh giá cuối.
+
+Đã đối chiếu 107 bản ghi theo `ridx`: trường `q` trong `query_simplify.json` **khớp nguyên văn** với `q` trong `query.json` (0 khác biệt). Notebook đặt `datasets.lecard_short.question_attr=q`, nên không dùng `q_short`. Candidate lấy `ajjbqk` theo `ctx_sources.lecard_short.fact_key`. Phần [đối chiếu paper và phân tích lỗi](../results/LEAD/README.md) ghi rõ khác biệt về protocol và các ví dụ Test27 cần xem lại.
