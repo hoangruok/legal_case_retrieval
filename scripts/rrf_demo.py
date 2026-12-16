@@ -32,6 +32,26 @@ METHODS = (
 DEFAULT_METHODS = ("BM25", "LEAD", "KELLER", MAIN_METHOD, PAIR_METHOD)
 BASE_METHODS = ("BM25", "LEAD", "KELLER")
 CASE_QUERIES = ("1355", "28", "4852", "25", "3862")
+CASE_STUDY_NOTES = {
+    "3862": (
+        "Ca điển hình RRF thắng ở BM25+KELLER (+0.0361 NDCG@10): Vụ án đa tội danh dài 655 ký tự "
+        "(giam giữ trái phép và cướp tài sản). Đồng thuận giữa BM25 và KELLER đẩy các án lệ mang đủ cả hai hành vi lên đầu bảng."
+    ),
+    "25": (
+        "Ca BM25 bổ trợ mạnh ở BM25+KELLER (+0.0271 NDCG@10): Truy vấn ngắn (196 ký tự), nêu rõ "
+        "chức danh đặc thù (Bí thư chi bộ thôn) và số tiền nhận hối lộ 339.000 tệ. "
+        "BM25 đạt 1.0000 giúp sửa lỗi khái quát hóa giữa hai tội danh hối lộ của KELLER."
+    ),
+    "1355": (
+        "Ca điển hình BM25 nhiễu từ vựng ở BM25+KELLER (-0.1409 NDCG@10): Truy vấn lừa đảo tiền thuê ki-ốt "
+        "đường sắt chứa nhiều từ khóa hành chính (phân cục đường sắt, nghỉ hưu), khiến BM25 (0.3482) kéo tụt KELLER (0.6508)."
+    ),
+    "4852": (
+        "Ca BM25 nhiễu bối cảnh ở BM25+KELLER (-0.0668 NDCG@10): Truy vấn hủy hoại tài sản có phần "
+        "lịch sử giao khoán đất từ năm 1985. BM25 khớp nhầm sang tranh chấp dân sự, "
+        "trong khi tiểu sự kiện của KELLER lọc đúng hành vi phá hoại."
+    ),
+}
 METRICS = ("ndcg@10", "ndcg@20", "ndcg@30", "map", "p@5", "p@10")
 OUTCOMES = (("better", "cao hơn"), ("equal", "bằng"), ("worse", "thấp hơn"))
 BANNER = (
@@ -235,6 +255,19 @@ def top_rows(methods, name: str, qid: str, labels, k: int = 10):
     return rows
 
 
+def _parse_query_upload(raw: str):
+    texts = {}
+    cleaned = raw.strip()
+    if not cleaned:
+        return texts
+    rows = json.loads(cleaned) if cleaned.startswith("[") else [json.loads(line) for line in cleaned.splitlines() if line.strip()]
+    for row in rows:
+        qid = str(row.get("ridx") or row.get("query_id") or row.get("id") or "")
+        if qid:
+            texts[qid] = str(row.get("q") or "")
+    return texts
+
+
 def main() -> None:
     import streamlit as st
 
@@ -250,6 +283,26 @@ def main() -> None:
         return
     texts, labels = load_local_data(DATA)
     translations = load_translations(TRANSLATIONS)
+    with st.sidebar:
+        st.header("Dữ liệu cục bộ LeCaRD")
+        st.caption(
+            "Dữ liệu gốc không đẩy lên Git. Đặt tệp vào `data/LeCaRD/` (theo demo/README.md) hoặc nạp trực tiếp tại đây:"
+        )
+        up_query = st.file_uploader("query.json", type=["json", "jsonl"])
+        up_labels = st.file_uploader("label_top30_dict.json", type=["json"])
+        up_trans = st.file_uploader("translations.json (tiếng Việt, tùy chọn)", type=["json"])
+        if up_query is not None:
+            texts = _parse_query_upload(up_query.getvalue().decode("utf-8-sig"))
+        if up_labels is not None:
+            labels = json.loads(up_labels.getvalue().decode("utf-8-sig"))
+        if up_trans is not None:
+            translations = json.loads(up_trans.getvalue().decode("utf-8-sig")).get("queries", {})
+    if not texts or not labels:
+        st.warning(
+            "Chưa tìm thấy `data/LeCaRD/query/query.json` hoặc `data/LeCaRD/label/label_top30_dict.json` trên máy. "
+            "Bảng điểm và thứ hạng vẫn hiển thị; hãy tải `data/LeCaRD/` theo hướng dẫn trong `demo/README.md` "
+            "hoặc nạp file ở thanh bên trái để xem văn bản vụ án và nhãn 0–3."
+        )
 
     st.subheader("Các phương pháp")
     st.dataframe(method_rows(methods), hide_index=True)
@@ -303,6 +356,8 @@ def main() -> None:
         st.caption(TRANSLATION_NOTE)
     elif translations:
         st.caption("Chưa có bản dịch tiếng Việt cho truy vấn này. " + TRANSLATION_NOTE)
+    if qid in CASE_STUDY_NOTES:
+        st.info(f"Phân tích NLP/LLM: {CASE_STUDY_NOTES[qid]}")
     if not labels:
         st.caption("Không có file nhãn trên máy này; nhãn để trống.")
     st.dataframe(
@@ -318,13 +373,54 @@ def main() -> None:
         with tab:
             st.dataframe(top_rows(methods, name, qid, labels), hide_index=True)
 
-    st.subheader("Đọc nội dung candidate để kiểm chứng")
-
     @st.cache_resource(show_spinner="Đang đọc văn bản candidate từ data/LeCaRD...")
     def cached_candidate_texts():
         return load_candidate_texts(DATA)
 
     candidate_texts = cached_candidate_texts().get(qid, {})
+
+    st.subheader("Đối chiếu nhanh: Án lệ Nhãn 3 vs. Nhãn 0–1")
+    query_labels = labels.get(qid, {})
+    if not query_labels:
+        st.caption("Chưa có file nhãn `label_top30_dict.json` để lọc án lệ Nhãn 3 và Nhãn 0–1.")
+    else:
+        pool_cids = candidate_options(methods, chosen, qid, k=10)
+        high_cids = [c for c in pool_cids if query_labels.get(c) == 3][:2]
+        if not high_cids:
+            high_cids = [c for c in pool_cids if query_labels.get(c) == 2][:2]
+        low_cids = [c for c in pool_cids if query_labels.get(c) in (0, 1)][:2]
+        c_high, c_low = st.columns(2)
+        with c_high:
+            st.markdown("**Án lệ liên quan cao (Nhãn 2–3)**")
+            if not high_cids:
+                st.caption("Không có án lệ Nhãn 2–3 trong Top-10 của các phương pháp đang hiển thị.")
+            for c_item in high_cids:
+                st.markdown(f"- **{candidate_label(methods, chosen, qid, c_item, labels)}**")
+                c_trans = query_translation.get("candidates", {}).get(c_item)
+                if c_trans and c_trans.get("vi"):
+                    st.write(c_trans["vi"])
+                elif candidate_texts.get(c_item):
+                    raw_t = candidate_texts[c_item]
+                    st.caption(raw_t[:360] + ("..." if len(raw_t) > 360 else ""))
+                else:
+                    st.caption("Chưa có văn bản/bản dịch cho candidate này.")
+        with c_low:
+            st.markdown("**Án lệ ít/không liên quan (Nhãn 0–1)**")
+            if not low_cids:
+                st.caption("Không có án lệ Nhãn 0–1 trong Top-10 của các phương pháp đang hiển thị.")
+            for c_item in low_cids:
+                st.markdown(f"- **{candidate_label(methods, chosen, qid, c_item, labels)}**")
+                c_trans = query_translation.get("candidates", {}).get(c_item)
+                if c_trans and c_trans.get("vi"):
+                    st.write(c_trans["vi"])
+                elif candidate_texts.get(c_item):
+                    raw_t = candidate_texts[c_item]
+                    st.caption(raw_t[:360] + ("..." if len(raw_t) > 360 else ""))
+                else:
+                    st.caption("Chưa có văn bản/bản dịch cho candidate này.")
+
+    st.subheader("Đọc nội dung candidate để kiểm chứng")
+
     if not candidate_texts:
         st.caption("Không có văn bản candidate trên máy này (cần data/LeCaRD/candidates).")
         return
