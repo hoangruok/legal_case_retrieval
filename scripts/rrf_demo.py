@@ -28,8 +28,11 @@ METHODS = (
     (PAIR_METHOD, "results/rrf/bm25_keller/{split}",
      "results/evaluation/rrf_bm25_keller_{split}_easy",
      "Thử trọng số BM25 0,25; 0,5; 0,75 trên Dev16, giữ bộ có NDCG@10 cao nhất."),
+    ("RRF BM25+LEAD", "results/rrf/bm25_lead/{split}",
+     "results/evaluation/rrf_bm25_lead_{split}_easy",
+     "Thử trọng số BM25 từ 0,05 đến 0,75 trên Dev16, giữ bộ có NDCG@10 cao nhất (alpha = 0,05)."),
 )
-DEFAULT_METHODS = ("BM25", "LEAD", "KELLER", MAIN_METHOD, PAIR_METHOD)
+DEFAULT_METHODS = ("BM25", "LEAD", "KELLER", MAIN_METHOD, PAIR_METHOD, "RRF BM25+LEAD")
 BASE_METHODS = ("BM25", "LEAD", "KELLER")
 CASE_QUERIES = ("1355", "28", "4852", "25", "3862")
 CASE_STUDY_NOTES = {
