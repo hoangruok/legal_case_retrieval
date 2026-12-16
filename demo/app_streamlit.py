@@ -18,19 +18,25 @@ DEMO_FILES = {
 }
 
 
+def _parse_query_text(raw: str) -> dict[str, dict[str, object]]:
+    query_meta: dict[str, dict[str, object]] = {}
+    cleaned = raw.strip()
+    if not cleaned:
+        return query_meta
+    rows = json.loads(cleaned) if cleaned.startswith("[") else [json.loads(line) for line in cleaned.splitlines() if line.strip()]
+    for row in rows:
+        qid = str(row.get("ridx") or row.get("query_id") or row.get("id") or "")
+        crimes = row.get("crime") or []
+        if isinstance(crimes, str):
+            crimes = [crimes]
+        query_meta[qid] = {"text": str(row.get("q") or ""), "crime": [str(c) for c in crimes]}
+    return query_meta
+
+
 @st.cache_data(show_spinner=False)
 def _load_local_lecard() -> tuple[dict[str, dict[str, object]], dict[str, dict[str, int]], dict[str, dict[str, object]]]:
-    query_meta: dict[str, dict[str, object]] = {}
     query_path = DATA_DIR / "query" / "query.json"
-    if query_path.is_file():
-        raw = query_path.read_text(encoding="utf-8-sig").strip()
-        rows = json.loads(raw) if raw.startswith("[") else [json.loads(line) for line in raw.splitlines() if line.strip()]
-        for row in rows:
-            qid = str(row.get("ridx") or row.get("query_id") or row.get("id") or "")
-            crimes = row.get("crime") or []
-            if isinstance(crimes, str):
-                crimes = [crimes]
-            query_meta[qid] = {"text": str(row.get("q") or ""), "crime": [str(c) for c in crimes]}
+    query_meta = _parse_query_text(query_path.read_text(encoding="utf-8-sig")) if query_path.is_file() else {}
     label_path = DATA_DIR / "label" / "label_top30_dict.json"
     labels = json.loads(label_path.read_text(encoding="utf-8-sig")) if label_path.is_file() else {}
     translations = (
@@ -59,6 +65,29 @@ def main() -> None:
     if not available:
         st.error("Missing demo JSON files in demo/. Run scripts/build_demo.py first.")
         return
+
+    local_qmeta, local_labels, local_trans = _load_local_lecard()
+    with st.sidebar:
+        st.header("Dữ liệu cục bộ LeCaRD")
+        st.caption(
+            "Dữ liệu gốc không lưu trên Git. Đặt tệp vào `data/LeCaRD/` hoặc nạp trực tiếp tại đây:"
+        )
+        up_query = st.file_uploader("query.json", type=["json", "jsonl"])
+        up_labels = st.file_uploader("label_top30_dict.json", type=["json"])
+        up_trans = st.file_uploader("translations.json (tiếng Việt, tùy chọn)", type=["json"])
+        if up_query is not None:
+            local_qmeta = _parse_query_text(up_query.getvalue().decode("utf-8-sig"))
+        if up_labels is not None:
+            local_labels = json.loads(up_labels.getvalue().decode("utf-8-sig"))
+        if up_trans is not None:
+            local_trans = json.loads(up_trans.getvalue().decode("utf-8-sig")).get("queries", {})
+
+    if not local_qmeta or not local_labels:
+        st.warning(
+            "Chưa tìm thấy `data/LeCaRD/query/query.json` hoặc `data/LeCaRD/label/label_top30_dict.json` trên máy "
+            "(vì bộ dữ liệu gốc không đẩy lên GitHub). Bảng chỉ số và thứ hạng Top-10 vẫn hiển thị bình thường; "
+            "hãy chép bộ dữ liệu vào `data/LeCaRD/` hoặc nạp file ở thanh bên trái để xem toàn văn và nhãn `0–3`."
+        )
 
     chosen_pair = st.selectbox("Chọn cặp phương pháp", options=list(available.keys()))
     payload = json.loads(available[chosen_pair].read_text(encoding="utf-8"))
@@ -106,7 +135,6 @@ def main() -> None:
     )
     q = queries[selected_idx]
     qid = str(q["query_id"])
-    local_qmeta, local_labels, local_trans = _load_local_lecard()
     q_info = local_qmeta.get(qid, {})
     q_labels = local_labels.get(qid, {})
     q_trans = local_trans.get(qid, {})
