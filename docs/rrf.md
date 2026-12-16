@@ -15,7 +15,7 @@ Nhánh này được viết lại từ đầu trên nền `main` ngày 15/12/202
 - Pool của từng run phải khớp đúng manifest; không tự lấy giao khi pool lệch.
 - `selection.json` lưu hash của split, manifest, nhãn và ranking đầu vào. Test27 chỉ đọc file selection đã khóa từ Dev16.
 - Mọi output ghi ở mode `"x"`, nên không ghi đè kết quả cũ.
-- Demo chỉ có bản Streamlit đọc ranking tính sẵn, không có demo HTML tĩnh. Git chỉ lưu ID, hạng, score và metric; văn bản query và nhãn đọc từ `data/LeCaRD/` trên máy.
+- Demo chính là bản Streamlit `scripts/rrf_demo.py` đọc ranking tính sẵn. Ba trang HTML tĩnh trong `demo/` (tạo bằng `scripts/build_demo.py`) chỉ là bản dự phòng, không có văn bản vụ án. Git chỉ lưu ID, hạng, score và metric; văn bản query và nhãn đọc từ `data/LeCaRD/` trên máy.
 
 Mã mới tái tạo đúng sáu ranking RRF BM25+KELLER của Nam (ba giá trị α × Dev16/Test27): thứ tự giống hệt, chênh lệch score không quá 3,47e-18. P-value của RRF α=0,25 so với KELLER cũng khớp (0,3915).
 
@@ -212,9 +212,9 @@ Kết quả lưu trong `results/rrf/significance/`.
 
 Với cả 27 query Test27, demo hiện thêm bản dịch tiếng Việt của toàn văn query và của đoạn đầu mỗi candidate trong danh sách trên: khoảng 400 ký tự đầu, cắt ở dấu "。" (537 cặp query–candidate). Dev16 chưa có bản dịch. Bản dịch là bản dịch máy làm sẵn, chỉ để tham khảo; văn bản gốc tiếng Trung vẫn là căn cứ. File bản dịch nằm ở `data/LeCaRD/vi/translations.json`, chứa nội dung dữ liệu nên không đưa lên Git. Thiếu file thì demo vẫn chạy, chỉ không có phần dịch. Candidate chỉ lọt top 10 khi chọn phương pháp ngoài bộ mặc định sẽ chưa có bản dịch.
 
-Trong demo, dòng chính có tên "RRF LEAD+KELLER (chọn trọng số)"; bản RRF BM25+KELLER là bản α = 0,25. Mặc định demo hiện BM25, LEAD, KELLER và hai bản này, rồi so dòng chính với KELLER.
+Trong demo, dòng chính có tên "RRF LEAD+KELLER (chọn trọng số)"; bản RRF BM25+KELLER là bản α = 0,25 và bản RRF BM25+LEAD là bản α = 0,05. Mặc định demo hiện BM25, LEAD, KELLER và ba bản này (bản RRF ba mô hình trọng số đều tắt sẵn), rồi so dòng chính với KELLER. Bốn query 25, 3862, 1355 và 4852 có ghi chú phân tích lỗi của cặp BM25+KELLER; ghi chú chỉ hiện khi bật cặp này.
 
-Văn bản query và cột nhãn chỉ hiện khi máy có `data/LeCaRD/query/query.json` và `data/LeCaRD/label/label_top30_dict.json`; thiếu dữ liệu raw thì demo vẫn chạy với ID, hạng và metric. Cài Streamlit vào môi trường riêng, không cài vào `.venv-bm25`:
+Văn bản query và cột nhãn chỉ hiện khi máy có `data/LeCaRD/query/query.json` và `data/LeCaRD/label/label_top30_dict.json`; thiếu dữ liệu raw thì demo vẫn chạy với ID, hạng và metric, và có thể nạp `query.json`, file nhãn và `translations.json` ở thanh bên trái. Cài Streamlit vào môi trường riêng, không cài vào `.venv-bm25`:
 
 ```powershell
 python -m venv .venv-demo
