@@ -37,20 +37,20 @@ BASE_METHODS = ("BM25", "LEAD", "KELLER")
 CASE_QUERIES = ("1355", "28", "4852", "25", "3862")
 CASE_STUDY_NOTES = {
     "3862": (
-        "Ca điển hình RRF thắng ở BM25+KELLER (+0.0361 NDCG@10): Vụ án đa tội danh dài 655 ký tự "
+        "Ca điển hình RRF thắng ở BM25+KELLER (+0,0361 NDCG@10): Vụ án đa tội danh dài 655 ký tự "
         "(giam giữ trái phép và cướp tài sản). Đồng thuận giữa BM25 và KELLER đẩy các án lệ mang đủ cả hai hành vi lên đầu bảng."
     ),
     "25": (
-        "Ca BM25 bổ trợ mạnh ở BM25+KELLER (+0.0271 NDCG@10): Truy vấn ngắn (196 ký tự), nêu rõ "
+        "Ca BM25 bổ trợ mạnh ở BM25+KELLER (+0,0271 NDCG@10): Truy vấn ngắn (196 ký tự), nêu rõ "
         "chức danh đặc thù (Bí thư chi bộ thôn) và số tiền nhận hối lộ 339.000 tệ. "
-        "BM25 đạt 1.0000 giúp sửa lỗi khái quát hóa giữa hai tội danh hối lộ của KELLER."
+        "BM25 đạt 1,0000 giúp sửa lỗi khái quát hóa giữa hai tội danh hối lộ của KELLER."
     ),
     "1355": (
-        "Ca điển hình BM25 nhiễu từ vựng ở BM25+KELLER (-0.1409 NDCG@10): Truy vấn lừa đảo tiền thuê ki-ốt "
-        "đường sắt chứa nhiều từ khóa hành chính (phân cục đường sắt, nghỉ hưu), khiến BM25 (0.3482) kéo tụt KELLER (0.6508)."
+        "Ca điển hình BM25 nhiễu từ vựng ở BM25+KELLER (-0,1409 NDCG@10): Truy vấn lừa đảo tiền thuê ki-ốt "
+        "đường sắt chứa nhiều từ khóa hành chính (phân cục đường sắt, nghỉ hưu), khiến BM25 (0,3482) kéo tụt KELLER (0,6508)."
     ),
     "4852": (
-        "Ca BM25 nhiễu bối cảnh ở BM25+KELLER (-0.0668 NDCG@10): Truy vấn hủy hoại tài sản có phần "
+        "Ca BM25 nhiễu bối cảnh ở BM25+KELLER (-0,0668 NDCG@10): Truy vấn hủy hoại tài sản có phần "
         "lịch sử giao khoán đất từ năm 1985. BM25 khớp nhầm sang tranh chấp dân sự, "
         "trong khi tiểu sự kiện của KELLER lọc đúng hành vi phá hoại."
     ),
@@ -360,7 +360,12 @@ def main() -> None:
     elif translations:
         st.caption("Chưa có bản dịch tiếng Việt cho truy vấn này. " + TRANSLATION_NOTE)
     if qid in CASE_STUDY_NOTES:
-        st.info(f"Phân tích NLP/LLM: {CASE_STUDY_NOTES[qid]}")
+        if PAIR_METHOD in chosen:
+            st.info(f"Ghi chú phân tích lỗi cho cặp {PAIR_METHOD} (α = 0,25) so với KELLER: "
+                    f"{CASE_STUDY_NOTES[qid]}")
+        else:
+            st.caption(f"Truy vấn này có ghi chú phân tích lỗi cho cặp {PAIR_METHOD}; "
+                       "bật phương pháp đó để xem.")
     if not labels:
         st.caption("Không có file nhãn trên máy này; nhãn để trống.")
     st.dataframe(

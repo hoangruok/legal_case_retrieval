@@ -16,7 +16,7 @@ Phần mã nguồn và công cụ tự thiết kế trên nhánh `feat/rrf` gồ
 2. Mô đun hợp nhất tại `src/rrf/fusion.py` cài đặt Weighted RRF hai nguồn, hàm `multi_rrf` cho N mô hình và hàm `score_fusion` chuẩn hóa Min-Max theo từng truy vấn. Quy tắc hòa điểm sắp xếp theo mã số ứng viên tăng dần dạng số nguyên để khớp với `scripts/evaluate.py`.
 3. Mô đun đánh giá tại `src/rrf/metrics.py` cùng hai kịch bản `scripts/run_rrf_eval.py` và `scripts/run_multi_rrf.py` tính 6 độ đo (`NDCG@10`, `NDCG@20`, `NDCG@30`, `MAP`, `P@5`, `P@10`), chạy kiểm định Paired Permutation Test (10.000 lần lấy mẫu lại) kèm khoảng tin cậy 95% và xuất tệp so sánh từng truy vấn.
 4. Các báo cáo thực nghiệm tại `docs/experiments/RRF_bm25_keller.md` và `docs/experiments/RRF_final_report.md`.
-5. Giao diện trình chiếu tại `demo/index.html` (BM25 và KELLER), `demo/bm25_lead.html` (BM25 và LEAD) và `demo/app_streamlit.py` được tạo qua `scripts/build_demo.py`.
+5. Giao diện trình chiếu tĩnh tại `demo/index.html` (BM25 và KELLER), `demo/bm25_lead.html` (BM25 và LEAD) và `demo/lead_keller.html` (LEAD và KELLER), được tạo qua `scripts/build_demo.py` và dùng làm bản dự phòng cho demo Streamlit chính `scripts/rrf_demo.py`.
 
 ## 3. Kết quả thực nghiệm trên tập test27
 
