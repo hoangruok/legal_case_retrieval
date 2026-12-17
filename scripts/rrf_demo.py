@@ -289,7 +289,7 @@ def main() -> None:
     with st.sidebar:
         st.header("Dữ liệu cục bộ LeCaRD")
         st.caption(
-            "Dữ liệu gốc không đẩy lên Git. Đặt tệp vào `data/LeCaRD/` (theo demo/README.md) hoặc nạp trực tiếp tại đây:"
+            "Dữ liệu gốc không đẩy lên Git. Đặt tệp vào `data/LeCaRD/` (theo docs/demo.md) hoặc nạp trực tiếp tại đây:"
         )
         up_query = st.file_uploader("query.json", type=["json", "jsonl"])
         up_labels = st.file_uploader("label_top30_dict.json", type=["json"])
@@ -303,7 +303,7 @@ def main() -> None:
     if not texts or not labels:
         st.warning(
             "Chưa tìm thấy `data/LeCaRD/query/query.json` hoặc `data/LeCaRD/label/label_top30_dict.json` trên máy. "
-            "Bảng điểm và thứ hạng vẫn hiển thị; hãy tải `data/LeCaRD/` theo hướng dẫn trong `demo/README.md` "
+            "Bảng điểm và thứ hạng vẫn hiển thị; hãy tải `data/LeCaRD/` theo hướng dẫn trong `docs/demo.md` "
             "hoặc nạp file ở thanh bên trái để xem văn bản vụ án và nhãn 0–3."
         )
 

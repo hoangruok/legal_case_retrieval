@@ -18,6 +18,8 @@ Phần mã nguồn và công cụ tự thiết kế trên nhánh `feat/rrf` gồ
 4. Các báo cáo thực nghiệm tại `docs/experiments/RRF_bm25_keller.md` và `docs/experiments/RRF_final_report.md`.
 5. Giao diện trình chiếu tĩnh tại `demo/index.html` (BM25 và KELLER), `demo/bm25_lead.html` (BM25 và LEAD) và `demo/lead_keller.html` (LEAD và KELLER), được tạo qua `scripts/build_demo.py` và dùng làm bản dự phòng cho demo Streamlit chính `scripts/rrf_demo.py`.
 
+> Ghi chú (17/12/2026): mã và tài liệu ở mục 1–3 và 5, cùng các test nêu ở mục 6.1, đã được gỡ khỏi `main` khi repo chỉ giữ một bản cài RRF là `scripts/rrf.py` và một demo là `scripts/rrf_demo.py`; xem lại tại commit `2a58cea`. Kết quả trong `results/rrf/` giữ nguyên. Xem [rrf.md](../rrf.md#bố-cục-resultsrrf).
+
 ## 3. Kết quả thực nghiệm trên tập test27
 
 Tất cả tham số trọng số dưới đây đều chọn trên tập `dev16` và khóa cứng khi chạy sang tập `test27`.
