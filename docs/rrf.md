@@ -9,15 +9,22 @@ Nam làm bản đầu trên nhánh `feat/rrf`:
 - `a5ce7b0` (9/12/2026): RRF hai nguồn BM25+KELLER, lưới α ∈ {0,25; 0,5; 0,75}.
 - `3c2c12d` (15/12/2026): thêm lưới α mở rộng, Score Fusion, kiểm định hoán vị và demo.
 
-Nhánh này được viết lại từ đầu trên nền `main` ngày 15/12/2026, chỉ làm RRF và không chứa mã của `feat/rrf`; bản của Nam, gồm cả Score Fusion, vẫn giữ nguyên trên nhánh đó. Khác biệt chính so với bản của Nam:
+`scripts/rrf.py` được viết lại từ đầu trên nền `main` ngày 15/12/2026, rồi gộp với bản của Nam vào `main` qua PR #24 và #26. Ngày 17/12/2026, repo chỉ giữ một bản cài RRF là `scripts/rrf.py`. Mã cũ của Nam được gỡ khỏi `main`: `src/rrf/`, `scripts/run_rrf_eval.py`, `scripts/run_multi_rrf.py`, `scripts/build_demo.py`, `scripts/generate_report_figures.py`, bốn file test đi kèm, demo HTML trong `demo/` và `docs/RRF_data_contract.md`. Xem lại mã này tại commit `2a58cea`.
 
-- Mã nằm trong `scripts/rrf.py` và `scripts/rrf_demo.py`, test trong `tests/test_rrf.py`, chạy bằng `python -m scripts.X`. Không dùng `src/rrf/`, evaluator riêng hay các file `ranking.json` trùng nội dung.
+Đặc điểm của `scripts/rrf.py`:
+
+- Chỉ dùng thư viện chuẩn và evaluator chung; test trong `tests/test_rrf.py`; chạy bằng `python -m scripts.rrf`.
 - Pool của từng run phải khớp đúng manifest; không tự lấy giao khi pool lệch.
 - `selection.json` lưu hash của split, manifest, nhãn và ranking đầu vào. Test27 chỉ đọc file selection đã khóa từ Dev16.
 - Mọi output ghi ở mode `"x"`, nên không ghi đè kết quả cũ.
-- Demo chính là bản Streamlit `scripts/rrf_demo.py` đọc ranking tính sẵn. Ba trang HTML tĩnh trong `demo/` (tạo bằng `scripts/build_demo.py`) chỉ là bản dự phòng, không có văn bản vụ án. Git chỉ lưu ID, hạng, score và metric; văn bản query và nhãn đọc từ `data/LeCaRD/` trên máy.
 
-Mã mới tái tạo đúng sáu ranking RRF BM25+KELLER của Nam (ba giá trị α × Dev16/Test27): thứ tự giống hệt, chênh lệch score không quá 3,47e-18. P-value của RRF α=0,25 so với KELLER cũng khớp (0,3915).
+Mã này tái tạo đúng thứ tự các ranking RRF do mã cũ tạo cho BM25+KELLER (ba giá trị α × Dev16/Test27; chênh lệch score không quá 3,47e-18), LEAD+KELLER, và BM25+LEAD α = 0,05 ở cả easy và hard. P-value của RRF α=0,25 so với KELLER cũng khớp (0,3915).
+
+### Bố cục `results/rrf/`
+
+- Tạo bằng `scripts/rrf.py`: `bm25_keller_equal`, `bm25_keller_wide`, `bm25_lead_equal`, `bm25_lead_keller_equal`, `significance`. Mỗi thí nghiệm có `dev16/`, `test27/`, và `selection/` nếu có chọn trọng số.
+- Tạo bằng mã cũ của Nam: `lead_keller`, `bm25_keller`, `bm25_lead`, `bm25_lead_hard`, `bm25_lead_keller`, `bm25_keller_score`, `bm25_lead_score`. Ranking nằm ở `<split>/easy/` (hoặc `<split>/hard/`), trọng số chọn ở `dev16/selection.json`, các lượt thử ở `<split>/runs/alpha_*/`.
+- Score Fusion (`*_score`) và bản RRF ba mô hình ép BM25 > 0 (`bm25_lead_keller`, 0,1/0,3/0,6) không còn mã trong `main`; số liệu của chúng chỉ để tham chiếu trong báo cáo của Nam.
 
 ## Công thức
 
@@ -107,7 +114,7 @@ $manifest = 'splits/lecard_candidate_pools.json'
 & $py -B -m scripts.convert_ranking --input results/KELLER/test27_scores_step80.csv --method KELLER --checkpoint step80 --manifest $manifest --subset test --mode easy --output-dir results/KELLER/test27_easy_step80
 ```
 
-Dòng chính: chọn trên Dev16, ghép Dev16 và Test27 bằng cùng selection, rồi chấm.
+Dòng chính: chọn trên Dev16, ghép Dev16 và Test27 bằng cùng selection, rồi chấm. `results/rrf/lead_keller/` hiện lưu bản do mã cũ tạo (cùng ranking, khác bố cục), nên khi chạy lại hãy đặt `$exp` và các `--output-dir` sang thư mục mới.
 
 ```powershell
 $dev = @('--run', 'LEAD=results/LEAD/dev16_easy_epoch3', '--run', 'KELLER=results/KELLER/dev16_easy_step80')
@@ -208,21 +215,14 @@ Kết quả lưu trong `results/rrf/significance/`.
 - chọn Test27 hoặc Dev16 và các phương pháp cần so; bảng đầu trang ghi trọng số và cách tạo của từng phương pháp;
 - chọn hai phương pháp A và B, rồi lọc query theo nhóm: tất cả, năm ví dụ trong [phân tích lỗi](experiments/RRF_phan_tich_loi.md), hoặc A cao hơn / bằng / thấp hơn B theo NDCG@10 của từng query;
 - xem metric từng query, bảng top 10 đặt cạnh nhau của các phương pháp kèm nhãn, và hạng của từng candidate ở BM25, LEAD và KELLER;
+- xem khối "Đối chiếu nhanh": tối đa hai candidate nhãn cao và hai candidate nhãn 0–1 trong top 10, đặt cạnh nhau kèm hạng ở từng phương pháp;
 - đọc toàn văn trường `ajjbqk` của mọi candidate nằm trong top 10 của ít nhất một phương pháp đang hiện, đặt cạnh văn bản query để tự kiểm chứng nhãn và thứ hạng.
 
-Với cả 27 query Test27, demo hiện thêm bản dịch tiếng Việt của toàn văn query và của đoạn đầu mỗi candidate trong danh sách trên: khoảng 400 ký tự đầu, cắt ở dấu "。" (537 cặp query–candidate). Dev16 chưa có bản dịch. Bản dịch là bản dịch máy làm sẵn, chỉ để tham khảo; văn bản gốc tiếng Trung vẫn là căn cứ. File bản dịch nằm ở `data/LeCaRD/vi/translations.json`, chứa nội dung dữ liệu nên không đưa lên Git. Thiếu file thì demo vẫn chạy, chỉ không có phần dịch. Candidate chỉ lọt top 10 khi chọn phương pháp ngoài bộ mặc định sẽ chưa có bản dịch.
+Với cả 27 query Test27, demo hiện thêm bản dịch tiếng Việt của toàn văn query và của đoạn đầu mỗi candidate trong danh sách trên: tối đa 400 ký tự đầu, cắt ở dấu "。" (538 cặp query–candidate, đủ cho top 10 của cả bảy phương pháp). Dev16 chưa có bản dịch. Bản dịch là bản dịch máy làm sẵn, chỉ để tham khảo; văn bản gốc tiếng Trung vẫn là căn cứ. File bản dịch nằm ở `data/LeCaRD/vi/translations.json`, chứa nội dung dữ liệu nên không đưa lên Git. Thiếu file thì demo vẫn chạy, chỉ không có phần dịch.
 
 Trong demo, dòng chính có tên "RRF LEAD+KELLER (chọn trọng số)"; bản RRF BM25+KELLER là bản α = 0,25 và bản RRF BM25+LEAD là bản α = 0,05. Mặc định demo hiện BM25, LEAD, KELLER và ba bản này (bản RRF ba mô hình trọng số đều tắt sẵn), rồi so dòng chính với KELLER. Bốn query 25, 3862, 1355 và 4852 có ghi chú phân tích lỗi của cặp BM25+KELLER; ghi chú chỉ hiện khi bật cặp này.
 
-Văn bản query và cột nhãn chỉ hiện khi máy có `data/LeCaRD/query/query.json` và `data/LeCaRD/label/label_top30_dict.json`; thiếu dữ liệu raw thì demo vẫn chạy với ID, hạng và metric, và có thể nạp `query.json`, file nhãn và `translations.json` ở thanh bên trái. Cài Streamlit vào môi trường riêng, không cài vào `.venv-bm25`:
-
-```powershell
-python -m venv .venv-demo
-.\.venv-demo\Scripts\python.exe -m pip install -r requirements-demo.txt
-.\.venv-demo\Scripts\python.exe -m streamlit run scripts/rrf_demo.py
-```
-
-Chạy từ thư mục gốc bằng `python -m streamlit` để gốc repo nằm trong `sys.path`. Gọi thẳng `streamlit run` sẽ báo `No module named 'scripts'`. `.venv-demo/` đã có trong `.gitignore`.
+Văn bản query và cột nhãn chỉ hiện khi máy có `data/LeCaRD/query/query.json` và `data/LeCaRD/label/label_top30_dict.json`; thiếu dữ liệu raw thì demo vẫn chạy với ID, hạng và metric, và có thể nạp `query.json`, file nhãn và `translations.json` ở thanh bên trái. Cách cài và chạy nằm trong [demo.md](demo.md).
 
 ## Giới hạn
 

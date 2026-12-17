@@ -14,6 +14,8 @@ Phạm vi so sánh áp dụng cho chế độ `easy` trên 16 truy vấn tập `
    - Chuẩn hóa quy tắc hòa điểm theo mã số ứng viên tăng dần dạng số nguyên để khớp hoàn toàn với `scripts/evaluate.py`.
    - Cài đặt bộ đọc đa định dạng (`src/rrf/schema.py`), kiểm định thống kê Paired Permutation Test và Bootstrap 95% CI trong `src/rrf/metrics.py`, cùng công cụ minh họa tại `scripts/build_demo.py`.
 
+> Ghi chú (17/12/2026): các file mã nêu trên đã được gỡ khỏi `main` khi repo chỉ giữ một bản cài RRF là `scripts/rrf.py`; xem lại tại commit `2a58cea`. Kết quả trong `results/rrf/` giữ nguyên. Xem [rrf.md](../rrf.md#bố-cục-resultsrrf).
+
 ## 3. Kết quả đối chứng Rank Fusion và Score Fusion
 
 ### 3.1. Chọn trọng số alpha trên tập dev16 (483 cặp, chế độ easy)
